@@ -157,10 +157,11 @@ A linha da DLQ permanece como evidência. Se o evento falhar de novo, uma linha 
 
 ### FDD-FLUXO-05: Rotação de secret
 
-1. Gera uma secret nova e a devolve na resposta. A exibição única e o formato, 32 bytes aleatórios em hexadecimal, valem também para o cadastro e são **(proposta)**.
-2. Move a anterior para `previousSecret`, com validade de 24 horas. O `UPDATE` é condicionado a não haver carência ativa, ou seja, `previousSecretExpiresAt` vazio ou já alcançado. A condição evita que dois pedidos simultâneos passem **(proposta)**.
-3. Durante a carência, o worker envia as duas assinaturas **(proposta)**.
-4. Um novo pedido de rotação dentro da carência é recusado com `409` **(proposta)**. As duas secrets e o vencimento não mudam, e nenhuma secret nova é gerada ou devolvida. Sem isso, a segunda troca encurtaria as 24 horas prometidas à secret anterior.
+1. Abre uma transação e reserva a troca com um `UPDATE` que grava o novo vencimento, 24 horas à frente. Ele é condicionado a não haver carência ativa, ou seja, `previousSecretExpiresAt` vazio ou já alcançado. A linha fica bloqueada até o fim da transação, então um pedido simultâneo espera e encontra a carência recém-criada **(proposta)**.
+2. Se nenhuma linha foi alterada, encerra sem gerar secret. Responde `404` se o webhook não existe e `409` se há carência ativa **(proposta)**. No `409`, as duas secrets e o vencimento não mudam. Sem essa recusa, a segunda troca encurtaria as 24 horas prometidas à secret anterior.
+3. Com a troca reservada, gera a secret nova. Na mesma transação, move a atual para `previousSecret` e grava a nova como atual. O formato, 32 bytes aleatórios em hexadecimal, vale também para o cadastro e é **(proposta)**.
+4. Só depois de confirmada a transação, responde `200` com a secret nova e o vencimento. Se a gravação falhar, tudo é desfeito e nenhuma secret é devolvida. A exibição única vale também para o cadastro e é **(proposta)**.
+5. Durante a carência, o worker envia as duas assinaturas **(proposta)**.
 
 A carência termina no instante exato de `previousSecretExpiresAt`. O worker confere o prazo ao assinar cada chamada, inclusive nas novas tentativas. Exemplo, com a secret A trocada por B:
 
@@ -529,9 +530,20 @@ Secret, assinatura e corpo do evento não vão para o log.
 | FDD-MET-03 | Pendentes | Contagem de `PENDING` | Acompanhar acúmulo |
 | FDD-MET-04 | Taxa de falha por webhook | Entregas com falha sobre o total | Achar cliente com problema |
 | FDD-MET-05 | Itens na DLQ sem replay | Contagem com `replayedAt` vazio | Acionar o reprocessamento |
-| FDD-MET-06 | Tempo até o início do primeiro envio | `createdAt` da primeira entrega, com ou sem sucesso, menos `durationMs` e menos `createdAt` do evento. Valor aproximado, por webhook, sem contar chamadas interrompidas | Acompanhar a meta de 10 segundos em produção. Corresponde à espera na fila |
+| FDD-MET-06 | Tempo até o início do primeiro envio | `createdAt` da primeira entrega, com ou sem sucesso, menos `durationMs` e menos `createdAt` do evento. Valor aproximado, por webhook, sem contar chamadas interrompidas | Acompanhar a meta de 10 segundos em produção. Estima o tempo até o início do envio e pode incluir atraso de gravação |
 
-**O que cada medida prova.** A meta é de chegada, e a plataforma não enxerga esse instante em produção. Quando a primeira chamada dá certo, a chegada fica entre a FDD-MET-06 e a FDD-MET-01. A verificação exata é feita em teste, com um destino controlado (FDD-CA-04). Exemplo: mudança em 0 s, `POST` em 2 s, chegada em 2,1 s e resposta em 11 s. A meta foi cumprida, embora a confirmação tenha levado 11 segundos. A chamada durou 9 segundos, dentro do timeout, que é um limite à parte.
+**O que cada medida prova.** A meta é de chegada, e a plataforma não enxerga esse instante em produção. A FDD-MET-06 é uma estimativa, e não um limite: o worker grava a entrega depois da resposta, e o atraso dessa gravação entra na conta. Por isso, ela pode superar o tempo real até a chegada. A FDD-MET-01 vai até o registro da primeira confirmação. A meta é verificada em teste, pelo instante de recebimento em um destino controlado (FDD-CA-04 e FDD-CA-16).
+
+Exemplo:
+
+| Marco | Tempo desde a criação do evento |
+|---|---|
+| Início do `POST` | 2,0 s |
+| Chegada ao destino controlado | 2,1 s |
+| Resposta HTTP | 11,0 s |
+| Registro da entrega | 11,3 s |
+
+A chegada em 2,1 s cumpre a meta. A chamada durou 9,0 s, dentro do timeout, que é um limite à parte. A FDD-MET-01 marca 11,3 s, e a FDD-MET-06 marca 2,3 s (11,3 menos 9,0), 0,2 s depois da chegada real.
 
 Alerta mínimo **(proposta)**: atraso da fila acima de 10 segundos ou item novo na DLQ.
 
@@ -620,7 +632,7 @@ O `src/worker.ts` só inicia o processo e chama o processor.
 | FDD-CA-12 | Payload acima de 64KB não é enviado. Ele vai para a DLQ e não impede a mudança de status **(proposta)**. |
 | FDD-CA-13 | Encerrar o worker no meio de um envio não perde o evento. |
 | FDD-CA-14 | Os testes atuais de `tests/orders.test.ts` continuam passando sem alteração. |
-| FDD-CA-15 | Pedir nova rotação dentro da carência responde `409` e não altera secrets nem vencimento. No instante do vencimento, só a secret atual assina, e uma nova rotação é aceita **(proposta)**. |
+| FDD-CA-15 | Pedir nova rotação dentro da carência responde `409` e não altera secrets nem vencimento. No instante do vencimento, só a secret atual assina, e uma nova rotação é aceita. De dois pedidos simultâneos, um recebe `200` e o outro `409`. Se a gravação falhar, nenhuma secret é devolvida e os valores anteriores permanecem **(proposta)**. |
 | FDD-CA-16 | Com um destino lento à frente de um saudável na fila, o teste mede a chegada ao saudável. A partir de 10 segundos, conta como violação da meta, mesmo que o `POST` tenha começado antes, e o resultado vai para a decisão da RFC-QE-05 **(proposta)**. |
 | FDD-CA-17 | Remover o webhook antes da reserva impede o envio. Remover durante o `POST` não gera histórico, DLQ nem nova tentativa, e o worker segue para o próximo evento **(proposta)**. |
 

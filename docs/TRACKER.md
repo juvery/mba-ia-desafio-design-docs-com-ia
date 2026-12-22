@@ -142,7 +142,7 @@ Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md
 | FDD-FLUXO-02 | `docs/FDD.md` | Fluxo | Polling, processamento e marcação | TRANSCRICAO | [09:09] Diego |
 | FDD-FLUXO-03 | `docs/FDD.md` | Fluxo | Retry com 1m, 5m, 30m, 2h e 12h | TRANSCRICAO | [09:17] Larissa |
 | FDD-FLUXO-04 | `docs/FDD.md` | Fluxo | DLQ e replay como pendente | TRANSCRICAO | [09:18] Diego |
-| FDD-FLUXO-05 | `docs/FDD.md` | Fluxo | Rotação de secret com carência de 24h; a recusa de nova troca nela é proposta | TRANSCRICAO | [09:21] Sofia |
+| FDD-FLUXO-05 | `docs/FDD.md` | Fluxo | Rotação de secret com carência de 24h; a recusa de nova troca nela e a reserva antes de gerar a secret são proposta | TRANSCRICAO | [09:21] Sofia |
 | FDD-FLUXO-06 | `docs/FDD.md` | Proposta | Remoção do webhook durante o processamento; a reunião definiu só o DELETE | TRANSCRICAO | [09:33] Bruno |
 | FDD-CONTRATO-01 | `docs/FDD.md` | Contrato | POST de cadastro, com customer_id no corpo | TRANSCRICAO | [09:32] Larissa |
 | FDD-CONTRATO-02 | `docs/FDD.md` | Contrato | GET dos webhooks de um customer | TRANSCRICAO | [09:33] Bruno |
@@ -188,7 +188,7 @@ Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md
 | FDD-MET-03 | `docs/FDD.md` | Proposta | Eventos pendentes | TRANSCRICAO | [09:07] Bruno |
 | FDD-MET-04 | `docs/FDD.md` | Proposta | Taxa de falha por webhook | TRANSCRICAO | [09:37] Marcos |
 | FDD-MET-05 | `docs/FDD.md` | Proposta | Itens na DLQ sem replay | TRANSCRICAO | [09:18] Diego |
-| FDD-MET-06 | `docs/FDD.md` | Proposta | Tempo até o início do primeiro envio, para acompanhar a meta de 10s | TRANSCRICAO | [09:02] Marcos |
+| FDD-MET-06 | `docs/FDD.md` | Proposta | Estimativa do tempo até o início do primeiro envio, para acompanhar a meta de 10s | TRANSCRICAO | [09:02] Marcos |
 | FDD-TRACE-01 | `docs/FDD.md` | Proposta | Correlação pelo id do evento | TRANSCRICAO | [09:25] Diego |
 | FDD-TRACE-02 | `docs/FDD.md` | Proposta | Correlação com a requisição pelo log http_request | CODIGO | `src/middlewares/request-logger.middleware.ts` |
 | FDD-INT-01 | `docs/FDD.md` | Integração | Chamada no changeStatus, com o mesmo tx | CODIGO | `src/modules/orders/order.service.ts` |
@@ -225,7 +225,7 @@ Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md
 | FDD-CA-12 | `docs/FDD.md` | Critério de aceite | Payload acima de 64KB não é enviado; o destino na DLQ é proposta | TRANSCRICAO | [09:24] Larissa |
 | FDD-CA-13 | `docs/FDD.md` | Critério de aceite | Encerrar o worker não perde evento; dedução do registro na outbox | TRANSCRICAO | [09:06] Diego |
 | FDD-CA-14 | `docs/FDD.md` | Critério de aceite | Testes atuais de pedidos passam | CODIGO | `tests/orders.test.ts` |
-| FDD-CA-15 | `docs/FDD.md` | Proposta | Segunda rotação recusada na carência | TRANSCRICAO | [09:21] Sofia |
+| FDD-CA-15 | `docs/FDD.md` | Proposta | Segunda rotação recusada na carência, inclusive em pedidos simultâneos | TRANSCRICAO | [09:21] Sofia |
 | FDD-CA-16 | `docs/FDD.md` | Proposta | Chegada ao destino saudável atrás de um lento | TRANSCRICAO | [09:02] Marcos |
 | FDD-CA-17 | `docs/FDD.md` | Proposta | Remoção antes da reserva e durante o envio | TRANSCRICAO | [09:33] Bruno |
 | FDD-RISK-01 | `docs/FDD.md` | Risco | Cliente lento segura o worker; dedução | TRANSCRICAO | [09:42] Diego |
