@@ -14,6 +14,7 @@ A dificuldade não está em gerar texto, e sim em não inventar. A conversa mist
 |---|---|
 | Claude Code com o modelo Opus 5.6 | Leitura da transcrição e do código, inventário de fatos, redação dos documentos e dos scripts de conferência |
 | Subagentes do Claude Code com o modelo Sonnet | Três revisões independentes, só de leitura: revisor de ADRs, auditor de fidelidade e "desenvolvedor que vai implementar" |
+| Outro agente de IA | Parecer independente sobre o pacote já publicado |
 | Claude in Chrome | Leitura do enunciado, das aulas e dos prompts do curso na plataforma e no Notion |
 
 Do material do curso, usei como ponto de partida os prompts de entrevista para PRD e FDD e o plugin `adrs-management`. Eles foram adaptados: o plugin de ADRs usa seções em inglês e proíbe citar classes do código, e o enunciado pede o contrário.
@@ -26,7 +27,7 @@ Também usei scripts em Python, sem IA, para conferir o que não deve depender d
 2. **Inventário de fatos.** Cada fala relevante foi classificada como decisão, requisito, restrição, item descartado, questão em aberto ou fato do código, sempre com a origem. Foram 91 itens, incluindo 13 lacunas que a reunião não percebeu.
 3. **Decisão sobre as lacunas.** Antes da redação, aprovei como tratar as cinco que mais mudavam o resultado, como a contagem das tentativas e o destino de um payload grande demais.
 4. **Documentos, na ordem do enunciado.** ADRs, RFC, FDD, PRD, tracker e este README. Cada um partiu dos anteriores e do inventário.
-5. **Revisão.** Conferência automática depois de cada documento e revisões independentes, uma para os ADRs e duas para o restante.
+5. **Revisão.** Conferência automática depois de cada documento e revisões independentes, uma para os ADRs e duas para o restante. Com o pacote pronto, mais uma, externa.
 6. **Correção.** Cada apontamento foi verificado na fonte antes de ser aplicado.
 
 Duas regras valeram para todos os documentos:
@@ -111,7 +112,7 @@ Confira, afirmação por afirmação:
 
 ## Iterações e ajustes
 
-Foram três ciclos principais de geração, revisão e correção.
+Foram quatro ciclos principais de geração, revisão e correção.
 
 ### Iteração 1: ADRs
 
@@ -119,7 +120,7 @@ O revisor apontou 9 problemas, nenhum grave. Os mais instrutivos:
 
 - **Interpretação vendida como decisão.** A reunião fechou "5 tentativas" com cinco intervalos. O texto tratava como fato que são cinco novas tentativas depois do envio original. A leitura foi mantida, porque só ela soma as "quase 15 horas" citadas, mas agora aparece como leitura do autor.
 - **Palavras na boca de alguém.** O ADR-003 dizia que o Bruno defendeu três tentativas para "liberar a fila mais cedo". Ele só disse que era "mais agressivo".
-- **Exagero sobre o código.** O ADR-006 afirmava que todo código `WEBHOOK_*` pedia uma classe nova. Só `NotFoundError` e `ValidationError` têm código fixo.
+- **Exagero sobre o código.** O ADR-006 afirmava que todo código `WEBHOOK_*` pedia uma classe nova. Entre as classes com código fixo estão `NotFoundError`, `ValidationError`, `UnauthorizedError` e `ForbiddenError`. Outras, como `BadRequestError` e `ConflictError`, recebem o código no construtor.
 
 Depois dessa rodada, ao desenhar o FDD, apareceu mais um erro no ADR-003: ele dizia que a outbox guardava só a fila ativa, mas as linhas entregues também ficam lá.
 
@@ -139,6 +140,17 @@ O auditor conferiu as linhas do tracker e apontou 15 problemas, nenhum grave:
 - **Fala esquecida.** O Marcos disse que há "usuários que representam o cliente", e nenhum documento registrava isso. A premissa pesa, porque o banco não tem esse vínculo e qualquer usuário consegue alterar o webhook de qualquer cliente.
 - **Propostas sem rótulo.** Mandar o payload grande direto para a DLQ e esperar o envio em curso antes de encerrar o worker apareciam como fatos.
 - **Mitigação que não protegia.** Restringir o cadastro a ADMIN não adianta enquanto o cadastro público de usuários aceitar a role ADMIN.
+
+### Iteração 4: revisão externa do pacote pronto
+
+Com a entrega já publicada, pedi a outro agente um parecer independente. Ele apontou sete problemas, e todos se confirmaram nas fontes:
+
+- **Prazo prometido e não cumprido.** O FDD descartava a secret mais antiga se o cliente fizesse duas trocas seguidas, o que encurtava as 24 horas garantidas pela Sofia. Agora a segunda troca é recusada durante a carência.
+- **Mesma meta, três medidas.** O PRD falava em chegada, o FDD em envio, e a métrica contava até a resposta do cliente. Agora a meta é sempre a chegada.
+- **Evento sem destino.** "Todo evento termina entregue ou na DLQ" ignorava a remoção do webhook. O novo FDD-FLUXO-06 cobre o caso.
+- **Ajustes menores.** Contagem das tentativas, fonte do limite de 64KB, alcance das permissões e um erro neste README sobre as classes com código fixo.
+
+Nem toda sugestão entrou como veio. Recusar a segunda troca tem um custo que o parecer não citava, e ele foi para as questões em aberto do RFC. O parecer também tratava as duas contagens de tentativas como equivalentes, mas duas falas do Diego favorecem uma delas, e o ADR-003 agora mostra isso.
 
 ### O que a leitura crítica encontrou além da reunião
 
