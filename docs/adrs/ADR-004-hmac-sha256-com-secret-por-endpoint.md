@@ -58,6 +58,7 @@ Assinar o corpo de cada requisição com **HMAC-SHA256**, usando uma **secret ex
 Ficam para a revisão da Sofia:
 
 - **Assinatura na carência:** quem assina somos nós, então manter a secret antiga "válida" não basta. A proposta é enviar as duas assinaturas durante as 24 horas.
+- **Segunda rotação na carência:** a reunião não tratou do caso. Descartar a secret mais antiga encurtaria as 24 horas garantidas ([09:21] Sofia). A proposta é recusar a nova troca até a carência acabar. O custo é que uma secret nova que vaze nesse período não pode ser trocada no mesmo webhook. A alternativa é aceitar trocas sobrepostas, com um prazo para cada secret.
 - **Armazenamento da secret:** a reunião não definiu como protegê-la no banco.
 - **`X-Timestamp` fora da assinatura:** o HMAC cobre só o corpo ([09:22] Sofia). O horário enviado no header pode ser alterado sem invalidar a assinatura, o que enfraquece o uso contra replay sugerido pelo Diego ([09:44] Diego).
 - **Secret em log:** a lista de campos ocultados pelo logger ainda não inclui a secret.

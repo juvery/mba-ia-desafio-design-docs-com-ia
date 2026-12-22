@@ -48,6 +48,7 @@ Precisam de confirmação do time:
 
 - **Cliente com vários webhooks:** a proposta é gravar uma linha na outbox por webhook de destino, cada uma com o próprio `X-Event-Id`, porque o retry e a DLQ são por destino. A mesma mudança de status chega, então, com ids diferentes em endpoints diferentes.
 - **Replay da DLQ:** a proposta é manter o `X-Event-Id` original, para o cliente reconhecer um evento que já tenha processado.
+- **Remoção do webhook:** a proposta é que o `DELETE` cancele os eventos pendentes, que ficam fora da garantia. Uma chamada já iniciada ainda pode chegar ao cliente. O efeito sobre histórico e DLQ está na RFC-QE-08, no [RFC](../RFC.md#questões-em-aberto).
 
 ## Referências
 

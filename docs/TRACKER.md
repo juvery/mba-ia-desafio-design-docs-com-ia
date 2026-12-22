@@ -2,7 +2,7 @@
 
 Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md) ou no código.
 
-**Resumo:** 246 itens, 210 com origem na transcrição (85%) e 36 no código (15%). Todos os itens identificados do PRD, do RFC e do FDD e todos os ADRs têm linha.
+**Resumo:** 254 itens, 218 com origem na transcrição (86%) e 36 no código (14%). Todos os itens identificados do PRD, do RFC e do FDD e todos os ADRs têm linha.
 
 **Como ler**
 
@@ -23,7 +23,7 @@ Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md
 | PRD-CEN-03 | `docs/PRD.md` | Cenário | Secret vazada em log do cliente | TRANSCRICAO | [09:22] Diego |
 | PRD-CEN-04 | `docs/PRD.md` | Cenário | Consultar o histórico para investigar um aviso | TRANSCRICAO | [09:34] Marcos |
 | PRD-CEN-05 | `docs/PRD.md` | Cenário | Reenvio manual depois da falha definitiva | TRANSCRICAO | [09:18] Diego |
-| PRD-OBJ-01 | `docs/PRD.md` | Métrica | Aviso em menos de 10 segundos | TRANSCRICAO | [09:02] Marcos |
+| PRD-OBJ-01 | `docs/PRD.md` | Métrica | Chegada do aviso em menos de 10 segundos | TRANSCRICAO | [09:02] Marcos |
 | PRD-OBJ-02 | `docs/PRD.md` | Métrica | 100% das mudanças com webhook inscrito geram evento | TRANSCRICAO | [09:40] Bruno |
 | PRD-OBJ-03 | `docs/PRD.md` | Proposta | Meta de 3 de 3 clientes solicitantes com webhook ativo | TRANSCRICAO | [09:00] Marcos |
 | PRD-FORA-01 | `docs/PRD.md` | Fora de escopo | E-mail de aviso ao cliente | TRANSCRICAO | [09:37] Larissa |
@@ -47,13 +47,13 @@ Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md
 | PRD-FR-12 | `docs/PRD.md` | Requisito Funcional | Aviso assinado | TRANSCRICAO | [09:20] Sofia |
 | PRD-FR-13 | `docs/PRD.md` | Requisito Funcional | Conteúdo do aviso | TRANSCRICAO | [09:43] Diego |
 | PRD-FR-14 | `docs/PRD.md` | Requisito Funcional | Recusar URL sem https | TRANSCRICAO | [09:23] Sofia |
-| PRD-NFR-01 | `docs/PRD.md` | Requisito Não Funcional | Aviso em menos de 10 segundos | TRANSCRICAO | [09:02] Marcos |
+| PRD-NFR-01 | `docs/PRD.md` | Requisito Não Funcional | Chegada do aviso em menos de 10 segundos | TRANSCRICAO | [09:02] Marcos |
 | PRD-NFR-02 | `docs/PRD.md` | Requisito Não Funcional | Status e aviso registrados de forma atômica | TRANSCRICAO | [09:06] Diego |
-| PRD-NFR-03 | `docs/PRD.md` | Requisito Não Funcional | Entrega at-least-once | TRANSCRICAO | [09:24] Diego |
+| PRD-NFR-03 | `docs/PRD.md` | Requisito Não Funcional | Entrega at-least-once; a exceção por remoção do webhook é proposta | TRANSCRICAO | [09:24] Diego |
 | PRD-NFR-04 | `docs/PRD.md` | Requisito Não Funcional | Cliente lento não afeta a operação de pedidos | TRANSCRICAO | [09:04] Bruno |
 | PRD-NFR-05 | `docs/PRD.md` | Requisito Não Funcional | Timeout de 10 segundos | TRANSCRICAO | [09:42] Diego |
 | PRD-NFR-06 | `docs/PRD.md` | Requisito Não Funcional | Secret exclusiva por webhook | TRANSCRICAO | [09:21] Sofia |
-| PRD-NFR-07 | `docs/PRD.md` | Requisito Não Funcional | Demais operações com qualquer role autenticada, por enquanto | TRANSCRICAO | [09:37] Sofia |
+| PRD-NFR-07 | `docs/PRD.md` | Requisito Não Funcional | CRUD com qualquer role autenticada, por enquanto; a extensão à troca de secret e às entregas é proposta | TRANSCRICAO | [09:37] Sofia |
 | PRD-NFR-08 | `docs/PRD.md` | Restrição | Limite de 64KB, com erro acima disso | TRANSCRICAO | [09:24] Larissa |
 | PRD-NFR-09 | `docs/PRD.md` | Restrição | Ordem só por pedido e com um único worker | TRANSCRICAO | [09:13] Larissa |
 | PRD-NFR-10 | `docs/PRD.md` | Restrição | Reuso dos padrões, sem ferramentas novas | TRANSCRICAO | [09:29] Bruno |
@@ -77,7 +77,7 @@ Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md
 | PRD-RISK-05 | `docs/PRD.md` | Risco | Rajada de chamadas ao cliente | TRANSCRICAO | [09:38] Diego |
 | PRD-RISK-06 | `docs/PRD.md` | Risco | Cliente não percebe a falha do webhook | TRANSCRICAO | [09:37] Marcos |
 | PRD-CA-01 | `docs/PRD.md` | Critério de aceite | Cadastro, secret e aviso funcionando | TRANSCRICAO | [09:31] Marcos |
-| PRD-CA-02 | `docs/PRD.md` | Critério de aceite | Aviso em menos de 10 segundos | TRANSCRICAO | [09:02] Marcos |
+| PRD-CA-02 | `docs/PRD.md` | Critério de aceite | Chegada do aviso em menos de 10 segundos | TRANSCRICAO | [09:02] Marcos |
 | PRD-CA-03 | `docs/PRD.md` | Critério de aceite | Status não escolhido não gera aviso | TRANSCRICAO | [09:34] Bruno |
 | PRD-CA-04 | `docs/PRD.md` | Critério de aceite | Avisos entregues após duas horas de indisponibilidade | TRANSCRICAO | [09:16] Diego |
 | PRD-CA-05 | `docs/PRD.md` | Critério de aceite | Assinatura confere, inclusive durante a troca | TRANSCRICAO | [09:21] Sofia |
@@ -106,13 +106,14 @@ Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md
 | RFC-QA-02 | `docs/RFC.md` | Questão em aberto | Endurecer as roles do cadastro | TRANSCRICAO | [09:37] Sofia |
 | RFC-QA-03 | `docs/RFC.md` | Questão em aberto | Ordem com vários workers | TRANSCRICAO | [09:13] Diego |
 | RFC-QA-04 | `docs/RFC.md` | Questão em aberto | E-mail de aviso em fase futura | TRANSCRICAO | [09:37] Larissa |
-| RFC-QE-01 | `docs/RFC.md` | Proposta | Duas assinaturas na carência; a reunião definiu só a validade de 24h | TRANSCRICAO | [09:21] Sofia |
+| RFC-QE-01 | `docs/RFC.md` | Proposta | Duas assinaturas na carência e recusa de nova troca nela; a reunião definiu só a validade de 24h | TRANSCRICAO | [09:21] Sofia |
 | RFC-QE-02 | `docs/RFC.md` | Questão levantada na escrita | Como guardar a secret; hash de mão única não serve | CODIGO | `src/modules/auth/auth.service.ts` |
 | RFC-QE-03 | `docs/RFC.md` | Questão levantada na escrita | Horário do envio fora da assinatura | TRANSCRICAO | [09:44] Diego |
 | RFC-QE-04 | `docs/RFC.md` | Questão levantada na escrita | Contagem das 5 tentativas com cinco intervalos | TRANSCRICAO | [09:17] Diego |
-| RFC-QE-05 | `docs/RFC.md` | Proposta | Começar com envio sequencial e medir o atraso | TRANSCRICAO | [09:12] Diego |
+| RFC-QE-05 | `docs/RFC.md` | Proposta | Começar com envio sequencial, medir o atraso e validar a condição da meta | TRANSCRICAO | [09:12] Diego |
 | RFC-QE-06 | `docs/RFC.md` | Questão levantada na escrita | Usuário sem vínculo com customer | CODIGO | `prisma/schema.prisma` |
 | RFC-QE-07 | `docs/RFC.md` | Questão levantada na escrita | Cadastro público aceita role ADMIN | CODIGO | `src/modules/auth/auth.routes.ts` |
+| RFC-QE-08 | `docs/RFC.md` | Proposta | Remover o webhook apaga pendentes, histórico e DLQ; a reunião definiu só o DELETE | TRANSCRICAO | [09:33] Bruno |
 | RFC-IMP-01 | `docs/RFC.md` | Impacto | Mais trabalho na transação do status | CODIGO | `src/modules/orders/order.service.ts` |
 | RFC-IMP-02 | `docs/RFC.md` | Impacto | Segundo processo Node para operar | TRANSCRICAO | [09:11] Diego |
 | RFC-IMP-03 | `docs/RFC.md` | Impacto | Rotas atuais sem mudança de contrato | CODIGO | `src/routes/index.ts` |
@@ -122,9 +123,9 @@ Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md
 | RFC-RISK-03 | `docs/RFC.md` | Risco | Evento em retry é ultrapassado pelo seguinte; dedução | TRANSCRICAO | [09:12] Diego |
 | RFC-RISK-04 | `docs/RFC.md` | Risco | Lacunas de autorização herdadas | CODIGO | `src/modules/auth/auth.schemas.ts` |
 | FDD-OBJ-01 | `docs/FDD.md` | Objetivo técnico | Atomicidade entre status e evento | TRANSCRICAO | [09:06] Diego |
-| FDD-OBJ-02 | `docs/FDD.md` | Objetivo técnico | Envio em menos de 10 segundos | TRANSCRICAO | [09:02] Marcos |
+| FDD-OBJ-02 | `docs/FDD.md` | Objetivo técnico | Chegada em menos de 10 segundos; a condição de fila é hipótese a validar | TRANSCRICAO | [09:02] Marcos |
 | FDD-OBJ-03 | `docs/FDD.md` | Objetivo técnico | Nenhuma chamada HTTP na transação | TRANSCRICAO | [09:04] Bruno |
-| FDD-OBJ-04 | `docs/FDD.md` | Objetivo técnico | Todo evento termina entregue ou na DLQ | TRANSCRICAO | [09:15] Diego |
+| FDD-OBJ-04 | `docs/FDD.md` | Objetivo técnico | Todo evento termina entregue ou na DLQ; a exceção por remoção é proposta | TRANSCRICAO | [09:15] Diego |
 | FDD-OBJ-05 | `docs/FDD.md` | Objetivo técnico | Toda requisição assinada | TRANSCRICAO | [09:19] Sofia |
 | FDD-OBJ-06 | `docs/FDD.md` | Objetivo técnico | Ordem por pedido com um worker | TRANSCRICAO | [09:12] Diego |
 | FDD-EXC-01 | `docs/FDD.md` | Fora de escopo | Limite de ritmo de envio | TRANSCRICAO | [09:39] Diego |
@@ -141,13 +142,14 @@ Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md
 | FDD-FLUXO-02 | `docs/FDD.md` | Fluxo | Polling, processamento e marcação | TRANSCRICAO | [09:09] Diego |
 | FDD-FLUXO-03 | `docs/FDD.md` | Fluxo | Retry com 1m, 5m, 30m, 2h e 12h | TRANSCRICAO | [09:17] Larissa |
 | FDD-FLUXO-04 | `docs/FDD.md` | Fluxo | DLQ e replay como pendente | TRANSCRICAO | [09:18] Diego |
-| FDD-FLUXO-05 | `docs/FDD.md` | Fluxo | Rotação de secret com carência de 24h | TRANSCRICAO | [09:21] Sofia |
+| FDD-FLUXO-05 | `docs/FDD.md` | Fluxo | Rotação de secret com carência de 24h; a recusa de nova troca nela é proposta | TRANSCRICAO | [09:21] Sofia |
+| FDD-FLUXO-06 | `docs/FDD.md` | Proposta | Remoção do webhook durante o processamento; a reunião definiu só o DELETE | TRANSCRICAO | [09:33] Bruno |
 | FDD-CONTRATO-01 | `docs/FDD.md` | Contrato | POST de cadastro, com customer_id no corpo | TRANSCRICAO | [09:32] Larissa |
 | FDD-CONTRATO-02 | `docs/FDD.md` | Contrato | GET dos webhooks de um customer | TRANSCRICAO | [09:33] Bruno |
 | FDD-CONTRATO-03 | `docs/FDD.md` | Contrato | PATCH para editar | TRANSCRICAO | [09:33] Bruno |
-| FDD-CONTRATO-04 | `docs/FDD.md` | Contrato | DELETE para remover | TRANSCRICAO | [09:33] Bruno |
-| FDD-CONTRATO-05 | `docs/FDD.md` | Contrato | Nova secret pela API; caminho da rota é proposta | TRANSCRICAO | [09:21] Sofia |
-| FDD-CONTRATO-06 | `docs/FDD.md` | Contrato | GET /webhooks/:id/deliveries | TRANSCRICAO | [09:34] Marcos |
+| FDD-CONTRATO-04 | `docs/FDD.md` | Contrato | DELETE para remover; o efeito em cascata é proposta | TRANSCRICAO | [09:33] Bruno |
+| FDD-CONTRATO-05 | `docs/FDD.md` | Contrato | Nova secret pela API; caminho da rota, role e 409 são proposta | TRANSCRICAO | [09:21] Sofia |
+| FDD-CONTRATO-06 | `docs/FDD.md` | Contrato | GET /webhooks/:id/deliveries; a role é proposta | TRANSCRICAO | [09:34] Marcos |
 | FDD-CONTRATO-07 | `docs/FDD.md` | Contrato | POST /admin/webhooks/dead-letter/:id/replay | TRANSCRICAO | [09:35] Diego |
 | FDD-CONTRATO-08 | `docs/FDD.md` | Contrato | Headers e corpo enviados ao cliente | TRANSCRICAO | [09:44] Diego |
 | FDD-ERRO-01 | `docs/FDD.md` | Erro | WEBHOOK_NOT_FOUND | TRANSCRICAO | [09:28] Bruno |
@@ -158,8 +160,9 @@ Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md
 | FDD-ERRO-06 | `docs/FDD.md` | Erro | Sem resposta em 10 segundos; nome do código é proposta | TRANSCRICAO | [09:42] Diego |
 | FDD-ERRO-07 | `docs/FDD.md` | Proposta | WEBHOOK_DELIVERY_FAILED para cliente fora do ar | TRANSCRICAO | [09:15] Diego |
 | FDD-ERRO-08 | `docs/FDD.md` | Proposta | WEBHOOK_DELIVERY_REJECTED para resposta fora de 2xx | TRANSCRICAO | [09:15] Diego |
-| FDD-ERRO-09 | `docs/FDD.md` | Erro | Payload acima de 64KB; nome do código e ida direta à DLQ são proposta | TRANSCRICAO | [09:23] Sofia |
+| FDD-ERRO-09 | `docs/FDD.md` | Erro | Payload acima de 64KB; nome do código e ida direta à DLQ são proposta | TRANSCRICAO | [09:24] Larissa |
 | FDD-ERRO-10 | `docs/FDD.md` | Erro | WEBHOOK_SECRET_REQUIRED; o uso no worker é proposta | TRANSCRICAO | [09:28] Bruno |
+| FDD-ERRO-11 | `docs/FDD.md` | Proposta | WEBHOOK_ROTATION_IN_PROGRESS, para preservar as 24h da secret anterior | TRANSCRICAO | [09:21] Sofia |
 | FDD-RES-01 | `docs/FDD.md` | Resiliência | Timeout de 10 segundos | TRANSCRICAO | [09:42] Diego |
 | FDD-RES-02 | `docs/FDD.md` | Resiliência | Retry com backoff | TRANSCRICAO | [09:15] Diego |
 | FDD-RES-03 | `docs/FDD.md` | Resiliência | DLQ em tabela separada | TRANSCRICAO | [09:18] Diego |
@@ -179,11 +182,13 @@ Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md
 | FDD-LOG-03 | `docs/FDD.md` | Proposta | Falha de entrega | TRANSCRICAO | [09:15] Diego |
 | FDD-LOG-04 | `docs/FDD.md` | Proposta | Evento movido para a DLQ | TRANSCRICAO | [09:18] Diego |
 | FDD-LOG-05 | `docs/FDD.md` | Requisito Não Funcional | Log de quem fez o replay | TRANSCRICAO | [09:36] Sofia |
-| FDD-MET-01 | `docs/FDD.md` | Proposta | Latência da primeira entrega, contra a meta de 10s | TRANSCRICAO | [09:02] Marcos |
+| FDD-LOG-06 | `docs/FDD.md` | Proposta | Log da remoção, com o total de pendentes descartados | TRANSCRICAO | [09:33] Bruno |
+| FDD-MET-01 | `docs/FDD.md` | Proposta | Tempo até a primeira confirmação do cliente | TRANSCRICAO | [09:34] Marcos |
 | FDD-MET-02 | `docs/FDD.md` | Proposta | Atraso da fila | TRANSCRICAO | [09:07] Bruno |
 | FDD-MET-03 | `docs/FDD.md` | Proposta | Eventos pendentes | TRANSCRICAO | [09:07] Bruno |
 | FDD-MET-04 | `docs/FDD.md` | Proposta | Taxa de falha por webhook | TRANSCRICAO | [09:37] Marcos |
 | FDD-MET-05 | `docs/FDD.md` | Proposta | Itens na DLQ sem replay | TRANSCRICAO | [09:18] Diego |
+| FDD-MET-06 | `docs/FDD.md` | Proposta | Tempo até o início do primeiro envio, para acompanhar a meta de 10s | TRANSCRICAO | [09:02] Marcos |
 | FDD-TRACE-01 | `docs/FDD.md` | Proposta | Correlação pelo id do evento | TRANSCRICAO | [09:25] Diego |
 | FDD-TRACE-02 | `docs/FDD.md` | Proposta | Correlação com a requisição pelo log http_request | CODIGO | `src/middlewares/request-logger.middleware.ts` |
 | FDD-INT-01 | `docs/FDD.md` | Integração | Chamada no changeStatus, com o mesmo tx | CODIGO | `src/modules/orders/order.service.ts` |
@@ -209,7 +214,7 @@ Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md
 | FDD-CA-01 | `docs/FDD.md` | Critério de aceite | Evento gravado na mesma transação | TRANSCRICAO | [09:40] Bruno |
 | FDD-CA-02 | `docs/FDD.md` | Critério de aceite | Falha na outbox desfaz tudo | TRANSCRICAO | [09:40] Bruno |
 | FDD-CA-03 | `docs/FDD.md` | Critério de aceite | Sem webhook interessado, sem linha | TRANSCRICAO | [09:34] Bruno |
-| FDD-CA-04 | `docs/FDD.md` | Critério de aceite | Envio em menos de 10 segundos | TRANSCRICAO | [09:02] Marcos |
+| FDD-CA-04 | `docs/FDD.md` | Critério de aceite | Chegada em menos de 10 segundos, medida em destino de teste | TRANSCRICAO | [09:02] Marcos |
 | FDD-CA-05 | `docs/FDD.md` | Critério de aceite | Assinatura confere com o vetor de teste | TRANSCRICAO | [09:20] Sofia |
 | FDD-CA-06 | `docs/FDD.md` | Critério de aceite | Timeout gera falha e retry | TRANSCRICAO | [09:42] Diego |
 | FDD-CA-07 | `docs/FDD.md` | Critério de aceite | Evento na DLQ após a última tentativa | TRANSCRICAO | [09:18] Diego |
@@ -217,9 +222,12 @@ Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md
 | FDD-CA-09 | `docs/FDD.md` | Critério de aceite | Replay só por ADMIN e auditado | TRANSCRICAO | [09:36] Sofia |
 | FDD-CA-10 | `docs/FDD.md` | Critério de aceite | URL http recusada | TRANSCRICAO | [09:23] Sofia |
 | FDD-CA-11 | `docs/FDD.md` | Proposta | Secret fora dos logs, motivada por um vazamento em log de cliente | TRANSCRICAO | [09:22] Diego |
-| FDD-CA-12 | `docs/FDD.md` | Critério de aceite | Payload acima de 64KB não é enviado; o destino na DLQ é proposta | TRANSCRICAO | [09:23] Sofia |
+| FDD-CA-12 | `docs/FDD.md` | Critério de aceite | Payload acima de 64KB não é enviado; o destino na DLQ é proposta | TRANSCRICAO | [09:24] Larissa |
 | FDD-CA-13 | `docs/FDD.md` | Critério de aceite | Encerrar o worker não perde evento; dedução do registro na outbox | TRANSCRICAO | [09:06] Diego |
 | FDD-CA-14 | `docs/FDD.md` | Critério de aceite | Testes atuais de pedidos passam | CODIGO | `tests/orders.test.ts` |
+| FDD-CA-15 | `docs/FDD.md` | Proposta | Segunda rotação recusada na carência | TRANSCRICAO | [09:21] Sofia |
+| FDD-CA-16 | `docs/FDD.md` | Proposta | Chegada ao destino saudável atrás de um lento | TRANSCRICAO | [09:02] Marcos |
+| FDD-CA-17 | `docs/FDD.md` | Proposta | Remoção antes da reserva e durante o envio | TRANSCRICAO | [09:33] Bruno |
 | FDD-RISK-01 | `docs/FDD.md` | Risco | Cliente lento segura o worker; dedução | TRANSCRICAO | [09:42] Diego |
 | FDD-RISK-02 | `docs/FDD.md` | Risco | Retry ultrapassado pelo evento seguinte; dedução | TRANSCRICAO | [09:12] Diego |
 | FDD-RISK-03 | `docs/FDD.md` | Risco | Erro na outbox bloqueia a mudança de status | TRANSCRICAO | [09:40] Bruno |

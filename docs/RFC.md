@@ -14,7 +14,7 @@
 
 Propomos avisar os clientes B2B por webhook quando o status de um pedido muda. O evento é gravado em uma tabela outbox no MySQL, na mesma transação que muda o status. Um worker em processo separado lê essa tabela a cada 2 segundos e chama o endereço do cliente, com assinatura HMAC-SHA256. Falhas são repetidas com espera crescente e, esgotadas as tentativas, vão para uma DLQ com reprocessamento manual.
 
-A arquitetura foi fechada na reunião técnica. Esta revisão serve para confirmar o conjunto e, principalmente, para resolver as [questões em aberto](#questões-em-aberto). Quatro delas dependem da Sofia, e uma, a de como guardar a secret, bloqueia o cadastro de webhooks.
+A arquitetura foi fechada na reunião técnica. Esta revisão serve para confirmar o conjunto e, principalmente, para resolver as [questões em aberto](#questões-em-aberto). Cinco delas dependem da Sofia, e uma, a de como guardar a secret, bloqueia o cadastro de webhooks.
 
 ## Contexto e problema
 
@@ -39,7 +39,7 @@ flowchart LR
 | RFC-PROP-01 | **Registro atômico.** O evento entra na outbox junto com a mudança de status. Se um falha, os dois são desfeitos. | Nenhuma mudança de status com webhook inscrito fica sem evento. |
 | RFC-PROP-02 | **Decisão na inserção.** O filtro por status e o conteúdo do aviso são resolvidos ao gravar. | O aviso reflete o momento da mudança, mesmo horas depois. |
 | RFC-PROP-03 | **Envio desacoplado.** Um único worker, fora do processo da API, lê os eventos por polling. | A lentidão do cliente não chega à operação de pedidos. |
-| RFC-PROP-04 | **Falha com fim definido.** Cinco tentativas com espera crescente, por cerca de 15 horas, e depois DLQ com replay por ADMIN. | Cobre manutenções longas sem deixar eventos pendurados. |
+| RFC-PROP-04 | **Falha com fim definido.** Cinco tentativas com espera crescente, por cerca de 15 horas, e depois DLQ com replay por ADMIN. A contagem está na RFC-QE-04. | Cobre manutenções longas sem deixar eventos pendurados. |
 | RFC-PROP-05 | **Entrega at-least-once.** Cada evento leva um identificador para o cliente descartar repetições. | É o modelo de mercado, muito mais simples que exactly-once. |
 | RFC-PROP-06 | **Origem verificável.** Corpo assinado, uma secret por endpoint, rotação com carência de 24 horas e só `https`. | O cliente confirma a origem, e o vazamento de uma secret não afeta as outras. |
 | RFC-PROP-07 | **Sem peças novas.** Módulo no padrão dos atuais, com os mesmos erros, logger, validação e autorização. | Time pequeno, menos infraestrutura para operar. |
@@ -75,13 +75,14 @@ A reunião não tratou destes pontos. A coluna "Proposta" traz a sugestão do au
 
 | ID | Questão | Proposta | Quem decide |
 |---|---|---|---|
-| RFC-QE-01 | Durante a carência de 24 horas, com qual secret assinamos? | Enviar as duas assinaturas no mesmo header. | Sofia |
+| RFC-QE-01 | Durante a carência de 24 horas, com qual secret assinamos? E se o cliente pedir outra troca nesse período? | Enviar as duas assinaturas no mesmo header. Recusar a segunda troca, para a anterior valer as 24 horas prometidas. O custo: se a secret nova vazar na carência, o cliente precisa cadastrar outro webhook. A alternativa é aceitar trocas sobrepostas e guardar cada secret com o próprio prazo. | Sofia |
 | RFC-QE-02 | Como guardar a secret? Ela precisa ser recuperável, então hash não serve. | Sem proposta fechada. Bloqueia o cadastro de webhooks. | Sofia |
 | RFC-QE-03 | O horário do envio fica fora da assinatura e pode ser adulterado. Deve entrar nela? | Manter só o corpo, como decidido, e reavaliar na revisão de segurança. | Sofia |
-| RFC-QE-04 | "5 tentativas" inclui o envio original? | Envio original mais cinco novas tentativas, a leitura que usa os cinco intervalos. | Larissa e Diego |
-| RFC-QE-05 | Um cliente lento segura o worker por até 10 segundos por evento e atrasa os demais. Começamos com envio sequencial? | Sequencial na primeira versão, com medição do atraso. Se passar do limite, envio em paralelo por destino. | Diego |
+| RFC-QE-04 | "5 tentativas" inclui o envio original? Se sim, são 5 chamadas e 2h36 de espera. Se não, 6 chamadas e 14h36. | Não inclui: envio original mais cinco novas tentativas. É a leitura que usa os cinco intervalos e chega às "quase 15 horas" do Diego. | Larissa e Diego |
+| RFC-QE-05 | Um cliente lento segura o worker por até 10 segundos por evento e atrasa os demais. A meta de 10 segundos, então, só se sustenta sem fila acumulada. Começamos com envio sequencial? | Sequencial na primeira versão, com medição do atraso. Se passar do limite, envio em paralelo por destino. | Diego, e Marcos para a condição da meta |
 | RFC-QE-06 | O Marcos disse que há usuários que representam o cliente, mas o banco não tem esse vínculo. Qualquer usuário autenticado altera o webhook de qualquer cliente. Aceitamos na primeira versão? | Tratar junto com a RFC-QA-02, antes de abrir para clientes. | Larissa e Sofia |
 | RFC-QE-07 | O cadastro de usuários é público e aceita a role ADMIN, o que anula a proteção do replay. Quem corrige? | Correção à parte, como pré-requisito da publicação. | Larissa |
+| RFC-QE-08 | Remover um webhook apaga também os eventos pendentes, o histórico e a DLQ dele? | Sim, com o total descartado em log. Quem quiser preservar tudo desativa o webhook em vez de remover. | Larissa e Sofia |
 
 ## Impacto e riscos
 

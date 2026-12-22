@@ -70,7 +70,14 @@ Repetir o envio com intervalos crescentes, até **5 tentativas**, e depois mover
 
 Precisam de confirmação do time:
 
-- **Contagem das tentativas:** a reunião fechou "5 tentativas" com cinco intervalos. Este ADR interpreta como o envio original mais 5 novas tentativas, até 6 chamadas. É a leitura que usa os cinco intervalos e fecha com "quase 15 horas entre primeira falha e última tentativa" ([09:17] Diego).
+- **Contagem das tentativas:** a reunião fechou "5 tentativas" com cinco intervalos. Este ADR interpreta como o envio original mais 5 novas tentativas, até 6 chamadas. É a proposta usada também no FDD. As duas leituras possíveis, somando só as esperas:
+
+  | Leitura | Chamadas | Espera até a última chamada |
+  |---|---|---|
+  | O envio original é uma das 5 | 5 | 2h36. O intervalo de 12 horas não seria usado. |
+  | As 5 vêm depois do envio original | 6 | 14h36 |
+
+  A favor da primeira há o resumo final, "total 5 tentativas" ([09:48] Larissa). A favor da segunda há "quase 15 horas entre primeira falha e última tentativa" ([09:17] Diego) e a previsão de cobrir "uma janela de até 12 ou 24 horas" ([09:15] Diego).
 - **Proteção do replay:** hoje o cadastro de usuário é público e aceita `role: ADMIN` no corpo. Enquanto isso valer, exigir ADMIN não protege a rota. Veja o [ADR-006](ADR-006-reuso-dos-padroes-do-projeto.md).
 
 ## Referências

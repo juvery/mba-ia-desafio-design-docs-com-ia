@@ -24,9 +24,9 @@ As razões de cada escolha estão nos ADRs e não se repetem aqui.
 | ID | Objetivo | Medida ou invariante |
 |---|---|---|
 | FDD-OBJ-01 | Atomicidade entre status e evento | Nenhum pedido muda de status sem gravar os eventos dos webhooks inscritos, e nenhum evento existe para uma transação desfeita. |
-| FDD-OBJ-02 | Entrega em tempo hábil | Menos de 10 segundos entre a mudança de status e o envio, com cliente disponível e sem fila acumulada. |
+| FDD-OBJ-02 | Entrega em tempo hábil | Menos de 10 segundos entre a mudança de status e a chegada do aviso ao cliente, com ele disponível. Com envio sequencial, a meta só se sustenta sem fila acumulada, hipótese a validar com o Marcos (RFC-QE-05). |
 | FDD-OBJ-03 | Isolamento da operação de pedidos | Nenhuma chamada HTTP dentro da transação do `changeStatus`. |
-| FDD-OBJ-04 | Falha com fim definido | Todo evento termina como entregue ou na DLQ. |
+| FDD-OBJ-04 | Falha com fim definido | Todo evento termina como entregue ou na DLQ, salvo se o webhook dele for removido antes (FDD-FLUXO-06). |
 | FDD-OBJ-05 | Origem verificável | Toda requisição sai assinada. Sem secret, não há envio. |
 | FDD-OBJ-06 | Ordem por pedido | Com um worker e sem retry pendente, os eventos de um pedido saem na ordem em que foram gravados. |
 
@@ -56,7 +56,7 @@ Quatro tabelas novas em `prisma/schema.prisma`, com ids UUID em `Char(36)`, como
 
 | ID | Tabela | Campos | Observações |
 |---|---|---|---|
-| FDD-DADOS-01 | `webhook_endpoints` | `id`, `customerId`, `url`, `secret`, `previousSecret`, `previousSecretExpiresAt`, `statuses` (JSON), `active`, `createdAt`, `updatedAt` | Índice por `customerId`. Remoção em cascata com o customer, para não quebrar o `DELETE /customers/:id` atual. |
+| FDD-DADOS-01 | `webhook_endpoints` | `id`, `customerId`, `url`, `secret`, `previousSecret`, `previousSecretExpiresAt`, `statuses` (JSON), `active`, `createdAt`, `updatedAt` | Índice por `customerId`. Remoção em cascata com o customer, para não quebrar o `DELETE /customers/:id` atual. A `previousSecret` só vale antes de `previousSecretExpiresAt`. |
 | FDD-DADOS-02 | `webhook_outbox` | `id` (é o `event_id`), `webhookId`, `orderId`, `payload` (`MediumText`), `status`, `attempts`, `nextAttemptAt`, `processingStartedAt`, `createdAt`, `deliveredAt` | Índices por `status` e por `createdAt`. |
 | FDD-DADOS-03 | `webhook_deliveries` | `id`, `eventId`, `webhookId`, `attempt`, `success`, `responseStatus`, `responseBody`, `durationMs`, `errorCode`, `createdAt` | Uma linha por chamada feita, inclusive a interrompida (linha presa). Índice por `webhookId` e `createdAt`. |
 | FDD-DADOS-04 | `webhook_dead_letter` | `id`, `eventId`, `webhookId`, `payload`, `reason`, `attempts`, `failedAt`, `replayedAt`, `replayedById` | Guarda payload, motivo e horário da falha. |
@@ -66,7 +66,7 @@ Cuidados na modelagem **(proposta)**:
 - **`payload` em `MediumText`, e não em `Json` nem em `Text`.** A assinatura cobre os bytes exatos do corpo, e o tipo JSON do MySQL reordena as chaves. O `Text` guarda até 65.535 bytes, um a menos que 64KB. Um payload grande falharia na gravação e desfaria a mudança de status.
 - **`orderId` sem chave estrangeira.** O `OrderService.delete` apaga pedidos cancelados. Uma chave restritiva faria essa rota falhar, e o payload já é autossuficiente.
 - **Uma linha de outbox por webhook de destino.** Retry, histórico e DLQ são por destino.
-- **`webhookId` com chave estrangeira e `onDelete: Cascade`** na outbox, no histórico e na DLQ. Remover o webhook ou o customer leva junto as linhas dele.
+- **`webhookId` com chave estrangeira e `onDelete: Cascade`** na outbox, no histórico e na DLQ. Remover o webhook ou o customer leva junto as linhas dele (FDD-FLUXO-06 e RFC-QE-08).
 - **`eventId` sem chave estrangeira** no histórico e na DLQ, para que o arquivamento futuro da outbox não os afete.
 - **Tamanho explícito nas colunas de texto.** Sem isso, o Prisma cria `VARCHAR(191)` no MySQL. O `payload` da DLQ também é `MediumText`, o `responseBody` é `Text`, a `url` é `VarChar(2048)` e os códigos de erro são `VarChar(64)`. O tamanho das colunas de secret depende da RFC-QE-02.
 
@@ -81,9 +81,12 @@ stateDiagram-v2
     PROCESSING --> FAILED: tentativas esgotadas, cópia na DLQ
     FAILED --> PENDING: replay por ADMIN
     DELIVERED --> [*]
+    PENDING --> [*]: webhook removido
+    PROCESSING --> [*]: webhook removido
+    FAILED --> [*]: webhook removido
 ```
 
-Os quatro estados são os citados na reunião: pendente, processando, falhou e entregue. `FAILED` só tira a linha da leitura do worker. A análise e o replay partem da `webhook_dead_letter`.
+Os quatro estados são os citados na reunião: pendente, processando, falhou e entregue. A saída por remoção não é um quinto estado: a linha é apagada. `FAILED` só tira a linha da leitura do worker. A análise e o replay partem da `webhook_dead_letter`.
 
 ## Fluxos detalhados
 
@@ -93,7 +96,7 @@ A função `publishWebhookEvent(tx, order, fromStatus, toStatus)` é chamada pel
 
 1. Busca, com o `tx`, os webhooks ativos do `order.customerId`.
 2. Mantém os que têm `toStatus` na lista `statuses`. Se não sobrar nenhum, retorna sem gravar.
-3. Para cada webhook, gera um UUID, monta o payload e grava a linha com `status = PENDING`, `attempts = 0` e `nextAttemptAt` igual ao momento atual.
+3. Para cada webhook, gera um UUID, monta o payload e grava a linha com `status = PENDING`, `attempts = 0` e `nextAttemptAt` igual ao momento atual. O `createdAt` da linha e o `timestamp` do corpo recebem o mesmo valor, que é o marco inicial da latência **(proposta)**.
 4. Qualquer erro sobe para o `changeStatus`, e a transação inteira é desfeita.
 
 A função não faz chamada HTTP nem valida o tamanho do payload. O limite de 64KB é conferido no worker, para que um payload grande não impeça a mudança de status **(proposta)**.
@@ -123,7 +126,7 @@ sequenceDiagram
 4. Lê a URL e a secret atuais do webhook e assina o corpo (FDD-CONTRATO-08).
 5. Faz o `POST`. Resposta `2xx` é sucesso. Qualquer outra resposta, erro de rede ou espera acima de 10 segundos é falha. O critério `2xx` é **(proposta)**. O status decide: um erro ao ler o corpo da resposta, depois de um `2xx`, não vira falha.
 6. Em uma transação, grava a linha em `webhook_deliveries` e o novo estado da outbox.
-7. Se o webhook foi removido durante o processo, a linha não existe mais. O worker ignora o evento e segue para o próximo.
+7. Se o webhook foi removido durante o processo, a linha não existe mais. O worker descarta o evento e segue para o próximo (FDD-FLUXO-06).
 
 O processamento é sequencial, e três regras completam o ciclo **(proposta)**:
 
@@ -137,7 +140,7 @@ O processamento é sequencial, e três regras completam o ciclo **(proposta)**:
 2. As esperas são 1 minuto, 5 minutos, 30 minutos, 2 horas e 12 horas, nesta ordem.
 3. Depois da falha da sexta chamada, o evento segue para o FDD-FLUXO-04.
 
-A contagem de seis chamadas (a original mais cinco) é a leitura registrada no [ADR-003](adrs/ADR-003-retry-com-backoff-e-dlq.md), à espera de confirmação. O `X-Event-Id` e o corpo são os mesmos em todas as chamadas.
+A contagem de seis chamadas (a original mais cinco) é a leitura registrada no [ADR-003](adrs/ADR-003-retry-com-backoff-e-dlq.md) **(proposta)**, à espera de confirmação na RFC-QE-04. O `X-Event-Id` e o corpo são os mesmos em todas as chamadas.
 
 ### FDD-FLUXO-04: DLQ e replay
 
@@ -155,9 +158,39 @@ A linha da DLQ permanece como evidência. Se o evento falhar de novo, uma linha 
 ### FDD-FLUXO-05: Rotação de secret
 
 1. Gera uma secret nova e a devolve na resposta. A exibição única e o formato, 32 bytes aleatórios em hexadecimal, valem também para o cadastro e são **(proposta)**.
-2. Move a anterior para `previousSecret`, com validade de 24 horas.
+2. Move a anterior para `previousSecret`, com validade de 24 horas. O `UPDATE` é condicionado a não haver carência ativa, ou seja, `previousSecretExpiresAt` vazio ou já alcançado. A condição evita que dois pedidos simultâneos passem **(proposta)**.
 3. Durante a carência, o worker envia as duas assinaturas **(proposta)**.
-4. Uma nova rotação dentro da carência descarta a secret mais antiga na hora **(proposta)**.
+4. Um novo pedido de rotação dentro da carência é recusado com `409` **(proposta)**. As duas secrets e o vencimento não mudam, e nenhuma secret nova é gerada ou devolvida. Sem isso, a segunda troca encurtaria as 24 horas prometidas à secret anterior.
+
+A carência termina no instante exato de `previousSecretExpiresAt`. O worker confere o prazo ao assinar cada chamada, inclusive nas novas tentativas. Exemplo, com a secret A trocada por B:
+
+| Momento | Pedido de rotação | Assinaturas no envio |
+|---|---|---|
+| Dia 1, 09:00:00 | `200`. B passa a ser a atual, e A vale até o dia 2, às 09:00:00. | B e A, nesta ordem |
+| Dia 1, 10:00:00 | `409`. Nada muda. | B e A |
+| Dia 2, 08:59:59 | `409`. Nada muda. | B e A |
+| Dia 2, 09:00:00 | `200`, se for pedido. C passa a ser a atual, e começa a carência de B. | Só B. Se houver nova troca, C e B. |
+
+O custo da recusa é que, se a secret B vazar durante a carência, o cliente não consegue trocá-la nesse webhook. A saída é cadastrar outro e desativar ou remover o comprometido. A escolha está na RFC-QE-01.
+
+### FDD-FLUXO-06: Remoção do webhook
+
+A reunião pediu a rota de remoção, mas não disse o que acontece com os eventos na fila. Este fluxo é **(proposta)**, à espera da RFC-QE-08. O `DELETE` apaga o webhook e, em cascata, os eventos, o histórico e a DLQ dele.
+
+| Quando a remoção ocorre | O que acontece com o evento |
+|---|---|
+| Antes da reserva | A linha some e nada é enviado. |
+| Entre a reserva e a leitura da URL e da secret | O worker não encontra o webhook e não envia. |
+| Depois dessa leitura ou durante o `POST` | O cliente ainda pode receber o aviso. O worker não consegue gravar o resultado e não cria histórico, DLQ nem nova tentativa. |
+| Com o evento já na DLQ | O item some, e o replay responde `404`. |
+
+**Gravação do resultado.** A transação do worker grava primeiro a linha que aponta para o webhook, em `webhook_deliveries` ou na DLQ, e só depois o novo estado da outbox. Sem o webhook, a chave estrangeira recusa a gravação (erro `P2003` do Prisma). Esse erro é esperado: a transação é desfeita, o resultado da chamada fica só no log e o ciclo continua. O mesmo vale para linhas presas.
+
+**O que se perde.** O histórico de entregas e os dados da DLQ, inclusive `replayedById`. O registro de quem fez um replay continua no log (FDD-LOG-05), e a remoção gera o próprio log, com o total de eventos pendentes descartados (FDD-LOG-06).
+
+**Remoção do customer.** Tem o mesmo efeito, sem o FDD-LOG-06. Só alcança customers sem pedidos, porque a chave estrangeira de `orders` impede a exclusão dos outros.
+
+**Desativar é diferente.** O `PATCH` com `active = false` só interrompe eventos novos. A fila, o histórico e a DLQ continuam.
 
 ## Contratos públicos
 
@@ -275,14 +308,14 @@ Quando a mudança passa a valer **(proposta)**:
 
 | Status | Quando |
 |---|---|
-| `204` | Webhook removido, com os eventos pendentes, o histórico e a DLQ dele **(proposta)**. |
+| `204` | Webhook removido, com os eventos pendentes, o histórico e a DLQ dele **(proposta)**. Uma chamada já iniciada ainda pode chegar ao cliente. Ver FDD-FLUXO-06. |
 | `404 WEBHOOK_NOT_FOUND` | O webhook não existe. |
 
 Para parar de gerar eventos sem perder o histórico, o caminho é o `PATCH` com `active = false`. Para interromper também os que já estão na fila, só a remoção.
 
 ### FDD-CONTRATO-05: Rotacionar secret
 
-`POST /api/v1/webhooks/:id/rotate-secret`, qualquer role autenticada. Sem corpo.
+`POST /api/v1/webhooks/:id/rotate-secret`, qualquer role autenticada **(proposta)**. A reunião confirmou essa regra só para o CRUD de configuração. Sem corpo.
 
 ```http
 POST /api/v1/webhooks/c4d5e6f7-8a9b-4c0d-9e1f-2a3b4c5d6e7f/rotate-secret
@@ -303,10 +336,23 @@ Resposta `200`:
 |---|---|
 | `200` | Secret trocada. A anterior vale por mais 24 horas. |
 | `404 WEBHOOK_NOT_FOUND` | O webhook não existe. |
+| `409 WEBHOOK_ROTATION_IN_PROGRESS` | A carência da troca anterior ainda não terminou **(proposta)**. |
+
+O `409` informa quando a troca volta a ser possível:
+
+```json
+{
+  "error": {
+    "code": "WEBHOOK_ROTATION_IN_PROGRESS",
+    "message": "Secret rotation already in progress",
+    "details": { "previousSecretExpiresAt": "2026-01-16T15:20:00.000Z" }
+  }
+}
+```
 
 ### FDD-CONTRATO-06: Consultar histórico de entregas
 
-`GET /api/v1/webhooks/:id/deliveries`, qualquer role autenticada.
+`GET /api/v1/webhooks/:id/deliveries`, qualquer role autenticada **(proposta)**, pela mesma razão do FDD-CONTRATO-05.
 
 ```http
 GET /api/v1/webhooks/c4d5e6f7-8a9b-4c0d-9e1f-2a3b4c5d6e7f/deliveries?page=1&pageSize=100
@@ -396,7 +442,7 @@ X-Signature: sha256=61f4a06939427778fb93d826f1337199f6e6788e117375ff7eac8e8481ed
 
 A chave do HMAC é a secret como texto em UTF-8, sem decodificar o hexadecimal **(proposta)**.
 
-**Durante a carência (proposta):** o header leva as duas assinaturas, cada uma com o prefixo, separadas por vírgula e sem espaço. A da secret nova vem primeiro. O cliente aceita a requisição se qualquer uma conferir.
+**Durante a carência (proposta):** o header leva as duas assinaturas, cada uma com o prefixo, separadas por vírgula e sem espaço. A da secret nova vem primeiro. O cliente aceita a requisição se qualquer uma conferir. A partir de `previousSecretExpiresAt`, o header volta a ter só a assinatura da atual.
 
 ```text
 X-Signature: sha256=<assinatura com a secret nova>,sha256=<assinatura com a anterior>
@@ -417,6 +463,7 @@ Todos os códigos do módulo usam o prefixo `WEBHOOK_`. `WEBHOOK_NOT_FOUND`, `WE
 | FDD-ERRO-03 | `WEBHOOK_CUSTOMER_NOT_FOUND` | 404 | Customer inexistente no cadastro | Nova, derivada de `AppError` |
 | FDD-ERRO-04 | `WEBHOOK_DEAD_LETTER_NOT_FOUND` | 404 | Item da DLQ inexistente | Nova, derivada de `AppError` |
 | FDD-ERRO-05 | `WEBHOOK_DEAD_LETTER_ALREADY_REPLAYED` | 409 | Replay repetido | Nova, derivada de `ConflictError` |
+| FDD-ERRO-11 | `WEBHOOK_ROTATION_IN_PROGRESS` | 409 | Nova rotação dentro da carência | Nova, derivada de `ConflictError` |
 
 **Erros do worker.** Não geram resposta HTTP. Os que nascem de uma chamada ficam em `webhook_deliveries.errorCode`. Os que impedem o envio não geram linha no histórico. Em ambos os casos, o código do último erro vai para `webhook_dead_letter.reason` e para o log.
 
@@ -469,6 +516,7 @@ O projeto não tem biblioteca de métricas nem de tracing, e a reunião decidiu 
 | FDD-LOG-03 | `webhook_delivery_failed` | warn | os anteriores, `errorCode` e `nextAttemptAt` |
 | FDD-LOG-04 | `webhook_dead_lettered` | error | `deadLetterId`, `eventId`, `webhookId`, `errorCode` |
 | FDD-LOG-05 | `webhook_dead_letter_replayed` | info | `deadLetterId`, `eventId`, `userId` de quem fez o replay |
+| FDD-LOG-06 | `webhook_deleted` | info | `webhookId`, `customerId`, `pendingEvents`, `userId` de quem removeu |
 
 Secret, assinatura e corpo do evento não vão para o log.
 
@@ -476,11 +524,14 @@ Secret, assinatura e corpo do evento não vão para o log.
 
 | ID | Métrica | Cálculo | Para que serve |
 |---|---|---|---|
-| FDD-MET-01 | Latência da primeira entrega | `createdAt` da primeira entrega com sucesso, menos `createdAt` do evento | Verificar a meta de 10 segundos |
+| FDD-MET-01 | Tempo até a primeira confirmação | `createdAt` da primeira entrega com sucesso, menos `createdAt` do evento | Acompanhar o ciclo completo. Inclui a resposta do cliente e as novas tentativas, então não verifica sozinha a meta de 10 segundos |
 | FDD-MET-02 | Atraso da fila | Momento atual menos o menor `nextAttemptAt` entre os `PENDING` vencidos. Assim, retry e replay não disparam alerta falso. | Detectar worker parado ou cliente lento |
 | FDD-MET-03 | Pendentes | Contagem de `PENDING` | Acompanhar acúmulo |
 | FDD-MET-04 | Taxa de falha por webhook | Entregas com falha sobre o total | Achar cliente com problema |
 | FDD-MET-05 | Itens na DLQ sem replay | Contagem com `replayedAt` vazio | Acionar o reprocessamento |
+| FDD-MET-06 | Tempo até o início do primeiro envio | `createdAt` da primeira entrega, com ou sem sucesso, menos `durationMs` e menos `createdAt` do evento. Valor aproximado, por webhook | Acompanhar a meta de 10 segundos em produção. Corresponde à espera na fila |
+
+**O que cada medida prova.** A meta é de chegada, e a plataforma não enxerga esse instante em produção. Quando a primeira chamada dá certo, a chegada fica entre a FDD-MET-06 e a FDD-MET-01. A verificação exata é feita em teste, com um destino controlado (FDD-CA-04). Exemplo: mudança em 0 s, `POST` em 2 s, chegada em 2,1 s e resposta em 11 s. A meta foi cumprida, embora a confirmação tenha levado 11 segundos. A chamada durou 9 segundos, dentro do timeout, que é um limite à parte.
 
 Alerta mínimo **(proposta)**: atraso da fila acima de 10 segundos ou item novo na DLQ.
 
@@ -558,10 +609,10 @@ O `src/worker.ts` só inicia o processo e chama o processor.
 | FDD-CA-01 | Mudança de status com webhook inscrito grava uma linha por webhook, na mesma transação. |
 | FDD-CA-02 | Falha forçada na gravação da outbox mantém o pedido, o estoque e o histórico como estavam. |
 | FDD-CA-03 | Mudança para um status que nenhum webhook ativo quer não grava linha. |
-| FDD-CA-04 | Com cliente disponível e fila vazia, o envio ocorre em menos de 10 segundos. |
+| FDD-CA-04 | Com cliente disponível e fila vazia, o destino de teste recebe o aviso em menos de 10 segundos, contados do `createdAt` do evento e ligados a ele pelo `X-Event-Id`. |
 | FDD-CA-05 | A assinatura do FDD-CONTRATO-08 confere com o vetor de teste. |
 | FDD-CA-06 | Cliente que não responde em 10 segundos gera falha e nova tentativa em 1 minuto. |
-| FDD-CA-07 | Depois da última tentativa, o evento está na DLQ, com motivo, e não é mais lido pelo worker. |
+| FDD-CA-07 | Depois da falha da última chamada, a sexta na leitura proposta (RFC-QE-04), o evento está na DLQ, com motivo, e não é mais lido pelo worker. |
 | FDD-CA-08 | Todas as tentativas de um evento têm o mesmo `X-Event-Id` e o mesmo corpo, mesmo que o pedido mude no intervalo. |
 | FDD-CA-09 | Replay sem role ADMIN responde `403`. Com ADMIN, devolve o evento à fila e registra o usuário no log. |
 | FDD-CA-10 | URL `http` é recusada com `WEBHOOK_INVALID_URL`, no cadastro e na edição. |
@@ -569,8 +620,11 @@ O `src/worker.ts` só inicia o processo e chama o processor.
 | FDD-CA-12 | Payload acima de 64KB não é enviado. Ele vai para a DLQ e não impede a mudança de status **(proposta)**. |
 | FDD-CA-13 | Encerrar o worker no meio de um envio não perde o evento. |
 | FDD-CA-14 | Os testes atuais de `tests/orders.test.ts` continuam passando sem alteração. |
+| FDD-CA-15 | Pedir nova rotação dentro da carência responde `409` e não altera secrets nem vencimento. No instante do vencimento, só a secret atual assina, e uma nova rotação é aceita **(proposta)**. |
+| FDD-CA-16 | Com um destino lento à frente de um saudável na fila, o teste mede a chegada ao saudável. A partir de 10 segundos, conta como violação da meta, mesmo que o `POST` tenha começado antes, e o resultado vai para a decisão da RFC-QE-05 **(proposta)**. |
+| FDD-CA-17 | Remover o webhook antes da reserva impede o envio. Remover durante o `POST` não gera histórico, DLQ nem nova tentativa, e o worker segue para o próximo evento **(proposta)**. |
 
-Os testes seguem a estrutura atual, em `tests/`, com Vitest e MySQL real. O envio HTTP entra no processor como dependência, para que o teste simule respostas sem precisar de um servidor `https`. O processor expõe a execução de um único ciclo. Para testar retry e linha presa sem esperar, o teste altera `nextAttemptAt` e `processingStartedAt` no banco.
+Os testes seguem a estrutura atual, em `tests/`, com Vitest e MySQL real. O envio HTTP entra no processor como dependência, para que o teste simule respostas sem precisar de um servidor `https`. Nos testes de latência, esse destino simulado registra o instante em que recebe a chamada, no mesmo relógio do evento, e o processor roda com o intervalo real de 2 segundos. O processor expõe a execução de um único ciclo. Para testar retry e linha presa sem esperar, o teste altera `nextAttemptAt` e `processingStartedAt` no banco.
 
 ## Riscos e mitigação
 
@@ -578,7 +632,7 @@ Probabilidade, impacto, mitigação e contingência são avaliação e proposta 
 
 | ID | Risco | Probabilidade | Impacto | Mitigação | Contingência |
 |---|---|---|---|---|---|
-| FDD-RISK-01 | Cliente lento segura o worker e atrasa os outros além de 10 segundos | Alta | Alto | Medir o atraso da fila desde o primeiro dia | Envio em paralelo por destino, mantendo a sequência de cada webhook |
+| FDD-RISK-01 | Cliente lento segura o worker e atrasa os outros além de 10 segundos | Alta | Alto | Medir o atraso da fila desde o primeiro dia e testar o caso antes de publicar (FDD-CA-16) | Envio em paralelo por destino, mantendo a sequência de cada webhook |
 | FDD-RISK-02 | Evento em retry é ultrapassado pelo seguinte do mesmo pedido | Média | Médio | Documentar que o cliente deve comparar o `timestamp` do corpo | O cliente consulta `GET /orders/:id` para o estado atual |
 | FDD-RISK-03 | Erro na outbox bloqueia a mudança de status | Baixa | Alto | Publicação só com leitura e gravação simples. Payload grande não falha na inserção | Desativar os webhooks do customer afetado |
 | FDD-RISK-04 | A transação do `changeStatus` fica mais longa e estoura o tempo limite do Prisma, que o código não configura | Baixa | Alto | Índice por `customerId` e uma única consulta de webhooks | Ajustar o tempo limite da transação |

@@ -42,7 +42,7 @@ A feature entra no sistema existente, como mais um módulo. O fluxo é só de sa
 
 | ID | Objetivo | Métrica | Meta |
 |---|---|---|---|
-| PRD-OBJ-01 | Avisar em tempo real, na definição dos próprios clientes | Tempo entre a mudança de status e a primeira entrega, com o cliente disponível | Menos de 10 segundos |
+| PRD-OBJ-01 | Avisar em tempo real, na definição dos próprios clientes | Tempo entre a mudança de status e a chegada do aviso ao cliente, com ele disponível | Menos de 10 segundos |
 | PRD-OBJ-02 | Não perder avisos | Mudanças de status com webhook inscrito que geraram evento | 100% |
 | PRD-OBJ-03 | Atender quem pediu | Clientes solicitantes com webhook ativo | 3 de 3 (proposta) |
 
@@ -84,7 +84,7 @@ Todos fazem parte da entrega. A reunião não definiu prioridade entre eles.
 | PRD-FR-05 | O webhook só recebe avisos dos status que escolheu. |
 | PRD-FR-06 | O cliente troca a secret pela API. A anterior vale por mais 24 horas. |
 | PRD-FR-07 | O cliente consulta as últimas entregas de um webhook, com resultado, conteúdo, resposta e tempo de resposta. |
-| PRD-FR-08 | O sistema repete automaticamente os envios que falham, com espera crescente, por até 5 tentativas. |
+| PRD-FR-08 | O sistema repete automaticamente os envios que falham, com espera crescente, por até 5 tentativas. Falta confirmar se o envio original entra na conta (RFC-QE-04, no [RFC](RFC.md#questões-em-aberto)). |
 | PRD-FR-09 | O aviso que esgota as tentativas é guardado à parte, com o motivo da falha. |
 | PRD-FR-10 | Um ADMIN reenvia manualmente um aviso com falha definitiva, e o sistema registra quem fez isso. |
 | PRD-FR-11 | Cada aviso tem um identificador único, que permite ao cliente descartar repetições. |
@@ -96,13 +96,13 @@ Todos fazem parte da entrega. A reunião não definiu prioridade entre eles.
 
 | ID | Categoria | Requisito |
 |---|---|---|
-| PRD-NFR-01 | Desempenho | Aviso em menos de 10 segundos, com o cliente disponível. |
+| PRD-NFR-01 | Desempenho | O aviso chega em menos de 10 segundos depois da mudança de status, com o cliente disponível. |
 | PRD-NFR-02 | Confiabilidade | Mudança de status e registro do aviso acontecem juntos ou não acontecem. |
-| PRD-NFR-03 | Confiabilidade | Entrega pelo menos uma vez, dentro da política de repetição. O cliente pode receber o mesmo aviso mais de uma vez. |
+| PRD-NFR-03 | Confiabilidade | Entrega pelo menos uma vez, dentro da política de repetição. O cliente pode receber o mesmo aviso mais de uma vez. Remover o webhook cancela os avisos pendentes dele (proposta, RFC-QE-08). |
 | PRD-NFR-04 | Isolamento | Cliente lento ou fora do ar não afeta a mudança de status dos pedidos. |
 | PRD-NFR-05 | Desempenho | O cliente tem 10 segundos para responder. Depois disso, conta como falha. |
 | PRD-NFR-06 | Segurança | Secret exclusiva por webhook. |
-| PRD-NFR-07 | Segurança | Reenvio manual restrito a ADMIN. As outras operações aceitam qualquer usuário autenticado, por enquanto. |
+| PRD-NFR-07 | Segurança | Reenvio manual restrito a ADMIN. Criar, listar, editar e remover webhooks aceita qualquer usuário autenticado, por enquanto. A mesma regra para trocar a secret e consultar entregas é proposta. |
 | PRD-NFR-08 | Limite | Aviso de até 64KB. Acima disso, é erro e não há envio. |
 | PRD-NFR-09 | Ordem | Avisos de um mesmo pedido saem em ordem enquanto houver um único processo de envio e nenhum deles estiver à espera de nova tentativa. Não há ordem entre pedidos. |
 | PRD-NFR-10 | Manutenção | O módulo segue os padrões do projeto, sem ferramentas novas. |
@@ -136,7 +136,7 @@ Probabilidade, impacto, mitigação e contingência são avaliação e proposta 
 | ID | Risco | Probabilidade | Impacto | Mitigação | Contingência |
 |---|---|---|---|---|---|
 | PRD-RISK-01 | A entrega atrasa e a Atlas migra para um concorrente | Média | Alto | Manter fora do escopo o que a reunião adiou. Reservar a revisão da Sofia com antecedência | Liberar primeiro para a Atlas |
-| PRD-RISK-02 | A promessa de tempo real falha para clientes saudáveis por causa de um cliente lento | Alta | Alto | Acompanhar a meta PRD-OBJ-01 por cliente desde a publicação | Aplicar o plano técnico do FDD-RISK-01, no [FDD](FDD.md#riscos-e-mitigação) |
+| PRD-RISK-02 | A promessa de tempo real falha para clientes saudáveis por causa de um cliente lento | Alta | Alto | Testar o caso antes de publicar e acompanhar, por cliente, o tempo até o envio e até a confirmação | Aplicar o plano técnico do FDD-RISK-01, no [FDD](FDD.md#riscos-e-mitigação) |
 | PRD-RISK-03 | O cliente não descarta repetições e processa o mesmo aviso duas vezes | Média | Médio | Destaque no portal do desenvolvedor | Apoiar o cliente com o histórico de entregas |
 | PRD-RISK-04 | Dados de pedidos de um cliente chegam a outro, porque o sistema não liga usuário a cliente | Alta | Alto | Decidir a regra de acesso (RFC-QE-06) antes de abrir a API aos clientes | Manter o cadastro de webhooks com a equipe interna até a definição |
 | PRD-RISK-05 | Rajada de mudanças sobrecarrega o sistema do cliente | Média | Médio | Observar o volume por cliente | Priorizar o limite de ritmo de envio |
@@ -147,7 +147,7 @@ Probabilidade, impacto, mitigação e contingência são avaliação e proposta 
 | ID | Critério |
 |---|---|
 | PRD-CA-01 | Um cliente cadastra um webhook pela API, recebe a secret e passa a ser avisado das mudanças que escolheu. |
-| PRD-CA-02 | Com o cliente disponível, o aviso chega em menos de 10 segundos. |
+| PRD-CA-02 | Com o cliente disponível, o aviso chega em menos de 10 segundos depois da mudança de status, medidos em um endpoint de teste. |
 | PRD-CA-03 | Uma mudança para status não escolhido não gera aviso. |
 | PRD-CA-04 | Um cliente que fica duas horas fora do ar recebe os avisos do período depois que volta. |
 | PRD-CA-05 | O cliente confirma a assinatura com a secret dele e continua recebendo avisos durante a troca. |
@@ -164,7 +164,7 @@ Os critérios técnicos, um a um, estão no [FDD](FDD.md#critérios-de-aceite-t�
 |---|---|---|
 | PRD-TST-01 | Integração | Mudança de status e registro do aviso, inclusive com falha forçada no registro. |
 | PRD-TST-02 | Ponta a ponta | Do cadastro do webhook ao recebimento assinado em um endpoint de teste. |
-| PRD-TST-03 | Falha | Cliente lento, fora do ar e com erro. Repetição, falha definitiva e reenvio. |
+| PRD-TST-03 | Falha | Cliente lento, fora do ar e com erro. Efeito do cliente lento sobre os outros, repetição, falha definitiva e reenvio. |
 | PRD-TST-04 | Segurança | Assinatura, troca de secret, recusa de `http` e restrição do reenvio. Revisão do código pela Sofia. |
 | PRD-TST-05 | Regressão | Os testes atuais de pedidos continuam passando. |
 
