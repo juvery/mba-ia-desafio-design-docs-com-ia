@@ -2,7 +2,7 @@
 
 Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md) ou no código.
 
-**Resumo:** 245 itens, 208 com origem na transcrição (85%) e 37 no código (15%). Todos os itens identificados do PRD, do RFC e do FDD e todos os ADRs têm linha.
+**Resumo:** 246 itens, 210 com origem na transcrição (85%) e 36 no código (15%). Todos os itens identificados do PRD, do RFC e do FDD e todos os ADRs têm linha.
 
 **Como ler**
 
@@ -16,7 +16,7 @@ Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md
 | PRD-PROB-01 | `docs/PRD.md` | Problema | Cliente consulta GET /orders repetidamente; integração lenta e cara | TRANSCRICAO | [09:00] Marcos |
 | PRD-PROB-02 | `docs/PRD.md` | Problema | Pedido formal de Atlas Comercial, MaxDistribuição e Nova Cargo | TRANSCRICAO | [09:00] Marcos |
 | PRD-PROB-03 | `docs/PRD.md` | Problema | Atlas pode migrar para concorrente sem a entrega até o fim do trimestre | TRANSCRICAO | [09:00] Marcos |
-| PRD-PUB-01 | `docs/PRD.md` | Público | Clientes B2B que integram com o OMS | TRANSCRICAO | [09:00] Marcos |
+| PRD-PUB-01 | `docs/PRD.md` | Público | Clientes B2B, com usuários do OMS que os representam | TRANSCRICAO | [09:32] Marcos |
 | PRD-PUB-02 | `docs/PRD.md` | Público | Usuários ADMIN que reprocessam avisos | TRANSCRICAO | [09:36] Sofia |
 | PRD-CEN-01 | `docs/PRD.md` | Cenário | Receber só SHIPPED e DELIVERED | TRANSCRICAO | [09:33] Marcos |
 | PRD-CEN-02 | `docs/PRD.md` | Cenário | Cliente fora do ar por duas horas em manutenção planejada | TRANSCRICAO | [09:16] Diego |
@@ -25,7 +25,7 @@ Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md
 | PRD-CEN-05 | `docs/PRD.md` | Cenário | Reenvio manual depois da falha definitiva | TRANSCRICAO | [09:18] Diego |
 | PRD-OBJ-01 | `docs/PRD.md` | Métrica | Aviso em menos de 10 segundos | TRANSCRICAO | [09:02] Marcos |
 | PRD-OBJ-02 | `docs/PRD.md` | Métrica | 100% das mudanças com webhook inscrito geram evento | TRANSCRICAO | [09:40] Bruno |
-| PRD-OBJ-03 | `docs/PRD.md` | Métrica | Os três clientes solicitantes com webhook ativo; meta proposta na escrita | TRANSCRICAO | [09:00] Marcos |
+| PRD-OBJ-03 | `docs/PRD.md` | Proposta | Meta de 3 de 3 clientes solicitantes com webhook ativo | TRANSCRICAO | [09:00] Marcos |
 | PRD-FORA-01 | `docs/PRD.md` | Fora de escopo | E-mail de aviso ao cliente | TRANSCRICAO | [09:37] Larissa |
 | PRD-FORA-02 | `docs/PRD.md` | Fora de escopo | Painel visual | TRANSCRICAO | [09:40] Larissa |
 | PRD-FORA-03 | `docs/PRD.md` | Fora de escopo | Limite de ritmo de envio | TRANSCRICAO | [09:39] Larissa |
@@ -69,6 +69,7 @@ Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md
 | PRD-DEP-05 | `docs/PRD.md` | Dependência | Mudança no método changeStatus | TRANSCRICAO | [09:40] Bruno |
 | PRD-PRAZO-01 | `docs/PRD.md` | Restrição | Três sprints, com a revisão da Sofia | TRANSCRICAO | [09:47] Larissa |
 | PRD-PRAZO-02 | `docs/PRD.md` | Restrição | Atlas espera a entrega para o fim de novembro | TRANSCRICAO | [09:45] Marcos |
+| PRD-PRAZO-03 | `docs/PRD.md` | Restrição | Divisão das três sprints por bloco de trabalho | TRANSCRICAO | [09:46] Larissa |
 | PRD-RISK-01 | `docs/PRD.md` | Risco | Atraso leva a Atlas a um concorrente | TRANSCRICAO | [09:00] Marcos |
 | PRD-RISK-02 | `docs/PRD.md` | Risco | Cliente lento atrasa os outros; dedução a partir do timeout de 10s e do worker único | TRANSCRICAO | [09:42] Diego |
 | PRD-RISK-03 | `docs/PRD.md` | Risco | Cliente não descarta repetições | TRANSCRICAO | [09:25] Sofia |
@@ -130,8 +131,8 @@ Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md
 | FDD-EXC-02 | `docs/FDD.md` | Fora de escopo | Vários workers em paralelo | TRANSCRICAO | [09:13] Diego |
 | FDD-EXC-03 | `docs/FDD.md` | Fora de escopo | Arquivamento das linhas entregues | TRANSCRICAO | [09:08] Diego |
 | FDD-EXC-04 | `docs/FDD.md` | Fora de escopo | E-mail e painel visual | TRANSCRICAO | [09:48] Larissa |
-| FDD-EXC-05 | `docs/FDD.md` | Fora de escopo | Evento na criação do pedido; a reunião só tratou do changeStatus | TRANSCRICAO | [09:40] Bruno |
-| FDD-EXC-06 | `docs/FDD.md` | Fora de escopo | Correção do cadastro público de usuários | CODIGO | `src/modules/auth/auth.routes.ts` |
+| FDD-EXC-05 | `docs/FDD.md` | Proposta | Fora de escopo: evento na criação do pedido; a reunião só tratou do changeStatus | TRANSCRICAO | [09:40] Bruno |
+| FDD-EXC-06 | `docs/FDD.md` | Proposta | Fora de escopo: correção do cadastro público de usuários | CODIGO | `src/modules/auth/auth.routes.ts` |
 | FDD-DADOS-01 | `docs/FDD.md` | Modelo de dados | Configuração com url, secret, customer_id e estado ativo | TRANSCRICAO | [09:21] Bruno |
 | FDD-DADOS-02 | `docs/FDD.md` | Modelo de dados | Outbox com índices por status e created_at | TRANSCRICAO | [09:08] Diego |
 | FDD-DADOS-03 | `docs/FDD.md` | Modelo de dados | Histórico com payload, resposta e tempo; nome da tabela é proposta | TRANSCRICAO | [09:34] Marcos |
@@ -157,14 +158,14 @@ Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md
 | FDD-ERRO-06 | `docs/FDD.md` | Erro | Sem resposta em 10 segundos; nome do código é proposta | TRANSCRICAO | [09:42] Diego |
 | FDD-ERRO-07 | `docs/FDD.md` | Proposta | WEBHOOK_DELIVERY_FAILED para cliente fora do ar | TRANSCRICAO | [09:15] Diego |
 | FDD-ERRO-08 | `docs/FDD.md` | Proposta | WEBHOOK_DELIVERY_REJECTED para resposta fora de 2xx | TRANSCRICAO | [09:15] Diego |
-| FDD-ERRO-09 | `docs/FDD.md` | Erro | Payload acima de 64KB; nome do código é proposta | TRANSCRICAO | [09:23] Sofia |
+| FDD-ERRO-09 | `docs/FDD.md` | Erro | Payload acima de 64KB; nome do código e ida direta à DLQ são proposta | TRANSCRICAO | [09:23] Sofia |
 | FDD-ERRO-10 | `docs/FDD.md` | Erro | WEBHOOK_SECRET_REQUIRED; o uso no worker é proposta | TRANSCRICAO | [09:28] Bruno |
 | FDD-RES-01 | `docs/FDD.md` | Resiliência | Timeout de 10 segundos | TRANSCRICAO | [09:42] Diego |
 | FDD-RES-02 | `docs/FDD.md` | Resiliência | Retry com backoff | TRANSCRICAO | [09:15] Diego |
 | FDD-RES-03 | `docs/FDD.md` | Resiliência | DLQ em tabela separada | TRANSCRICAO | [09:18] Diego |
-| FDD-RES-04 | `docs/FDD.md` | Resiliência | Consulta à API como reconciliação; dedução | TRANSCRICAO | [09:43] Diego |
+| FDD-RES-04 | `docs/FDD.md` | Proposta | Consulta ao GET /orders como reconciliação | TRANSCRICAO | [09:00] Marcos |
 | FDD-RES-05 | `docs/FDD.md` | Resiliência | Eventos persistidos sobrevivem à queda do worker; dedução | TRANSCRICAO | [09:06] Diego |
-| FDD-RES-06 | `docs/FDD.md` | Resiliência | Encerramento ordenado por sinal | CODIGO | `src/server.ts` |
+| FDD-RES-06 | `docs/FDD.md` | Proposta | Encerrar esperando o envio em curso; o servidor atual não espera | CODIGO | `src/server.ts` |
 | FDD-PAR-01 | `docs/FDD.md` | Parâmetro | Polling de 2 segundos | TRANSCRICAO | [09:10] Larissa |
 | FDD-PAR-02 | `docs/FDD.md` | Parâmetro | Timeout de 10 segundos | TRANSCRICAO | [09:42] Diego |
 | FDD-PAR-03 | `docs/FDD.md` | Parâmetro | Esperas do retry | TRANSCRICAO | [09:17] Larissa |
@@ -215,9 +216,9 @@ Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md
 | FDD-CA-08 | `docs/FDD.md` | Critério de aceite | Mesmo id e mesmo corpo em todas as tentativas | TRANSCRICAO | [09:52] Larissa |
 | FDD-CA-09 | `docs/FDD.md` | Critério de aceite | Replay só por ADMIN e auditado | TRANSCRICAO | [09:36] Sofia |
 | FDD-CA-10 | `docs/FDD.md` | Critério de aceite | URL http recusada | TRANSCRICAO | [09:23] Sofia |
-| FDD-CA-11 | `docs/FDD.md` | Critério de aceite | Secret fora dos logs | CODIGO | `src/shared/logger/index.ts` |
-| FDD-CA-12 | `docs/FDD.md` | Critério de aceite | Payload acima de 64KB não é enviado | TRANSCRICAO | [09:23] Sofia |
-| FDD-CA-13 | `docs/FDD.md` | Critério de aceite | Encerrar o worker não perde evento; dedução | TRANSCRICAO | [09:11] Diego |
+| FDD-CA-11 | `docs/FDD.md` | Proposta | Secret fora dos logs, motivada por um vazamento em log de cliente | TRANSCRICAO | [09:22] Diego |
+| FDD-CA-12 | `docs/FDD.md` | Critério de aceite | Payload acima de 64KB não é enviado; o destino na DLQ é proposta | TRANSCRICAO | [09:23] Sofia |
+| FDD-CA-13 | `docs/FDD.md` | Critério de aceite | Encerrar o worker não perde evento; dedução do registro na outbox | TRANSCRICAO | [09:06] Diego |
 | FDD-CA-14 | `docs/FDD.md` | Critério de aceite | Testes atuais de pedidos passam | CODIGO | `tests/orders.test.ts` |
 | FDD-RISK-01 | `docs/FDD.md` | Risco | Cliente lento segura o worker; dedução | TRANSCRICAO | [09:42] Diego |
 | FDD-RISK-02 | `docs/FDD.md` | Risco | Retry ultrapassado pelo evento seguinte; dedução | TRANSCRICAO | [09:12] Diego |

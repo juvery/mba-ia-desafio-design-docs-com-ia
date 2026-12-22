@@ -25,7 +25,7 @@ A feature entra no sistema existente, como mais um módulo. O fluxo é só de sa
 
 | ID | Público | Necessidade |
 |---|---|---|
-| PRD-PUB-01 | Clientes B2B que integram os sistemas deles com o OMS | Saber da mudança de status sem consultar a API. |
+| PRD-PUB-01 | Clientes B2B que integram os sistemas deles com o OMS. Usam a API com usuários do OMS que os representam. | Saber da mudança de status sem consultar a API. |
 | PRD-PUB-02 | Usuários ADMIN do OMS | Reprocessar avisos que não puderam ser entregues. |
 
 **Cenários**
@@ -44,7 +44,7 @@ A feature entra no sistema existente, como mais um módulo. O fluxo é só de sa
 |---|---|---|---|
 | PRD-OBJ-01 | Avisar em tempo real, na definição dos próprios clientes | Tempo entre a mudança de status e a primeira entrega, com o cliente disponível | Menos de 10 segundos |
 | PRD-OBJ-02 | Não perder avisos | Mudanças de status com webhook inscrito que geraram evento | 100% |
-| PRD-OBJ-03 | Atender quem pediu | Clientes solicitantes com webhook ativo | 3 de 3 |
+| PRD-OBJ-03 | Atender quem pediu | Clientes solicitantes com webhook ativo | 3 de 3 (proposta) |
 
 A redução de consultas ao `GET /orders` é um efeito esperado, mas a reunião não trouxe o volume atual. Sem essa linha de base, não há meta honesta a propor. A sugestão é medir o volume antes da publicação.
 
@@ -104,7 +104,7 @@ Todos fazem parte da entrega. A reunião não definiu prioridade entre eles.
 | PRD-NFR-06 | Segurança | Secret exclusiva por webhook. |
 | PRD-NFR-07 | Segurança | Reenvio manual restrito a ADMIN. As outras operações aceitam qualquer usuário autenticado, por enquanto. |
 | PRD-NFR-08 | Limite | Aviso de até 64KB. Acima disso, é erro e não há envio. |
-| PRD-NFR-09 | Ordem | Avisos de um mesmo pedido saem em ordem enquanto houver um único processo de envio. Não há ordem entre pedidos. |
+| PRD-NFR-09 | Ordem | Avisos de um mesmo pedido saem em ordem enquanto houver um único processo de envio e nenhum deles estiver à espera de nova tentativa. Não há ordem entre pedidos. |
 | PRD-NFR-10 | Manutenção | O módulo segue os padrões do projeto, sem ferramentas novas. |
 
 ## Decisões e trade-offs principais
@@ -127,18 +127,18 @@ Todos fazem parte da entrega. A reunião não definiu prioridade entre eles.
 | PRD-DEP-04 | Externa | O cliente precisa publicar um endpoint `https`, conferir a assinatura e descartar repetições. |
 | PRD-DEP-05 | Técnica | Mudança no ponto do sistema que altera o status dos pedidos. |
 
-**Prazo.** A estimativa é de três sprints, com a revisão da Sofia incluída (PRD-PRAZO-01). O Marcos citou o fim de novembro como a data que a Atlas espera e ficou de confirmar com o cliente (PRD-PRAZO-02). A transcrição não traz a data da reunião nem a duração da sprint, então este PRD não converte o prazo em datas.
+**Prazo.** A estimativa é de três sprints, com a revisão da Sofia incluída (PRD-PRAZO-01): uma para outbox e DLQ, uma para worker e retry, meia para cadastro e histórico, meia para integração e testes de ponta a ponta, e o restante para assinatura e validações (PRD-PRAZO-03). O Marcos citou o fim de novembro como a data que a Atlas espera e ficou de confirmar com o cliente (PRD-PRAZO-02). A transcrição não traz a data da reunião nem a duração da sprint, então este PRD não converte o prazo em datas.
 
 ## Riscos e mitigação
 
-Probabilidade e impacto são avaliação deste documento.
+Probabilidade, impacto, mitigação e contingência são avaliação e proposta deste documento, não decisões da reunião.
 
 | ID | Risco | Probabilidade | Impacto | Mitigação | Contingência |
 |---|---|---|---|---|---|
 | PRD-RISK-01 | A entrega atrasa e a Atlas migra para um concorrente | Média | Alto | Manter fora do escopo o que a reunião adiou. Reservar a revisão da Sofia com antecedência | Liberar primeiro para a Atlas |
-| PRD-RISK-02 | Um cliente lento atrasa os avisos dos outros além de 10 segundos | Alta | Alto | Acompanhar o atraso da fila desde a publicação | Separar o envio por destino, como descrito no [FDD](FDD.md#riscos-e-mitigação) |
+| PRD-RISK-02 | A promessa de tempo real falha para clientes saudáveis por causa de um cliente lento | Alta | Alto | Acompanhar a meta PRD-OBJ-01 por cliente desde a publicação | Aplicar o plano técnico do FDD-RISK-01, no [FDD](FDD.md#riscos-e-mitigação) |
 | PRD-RISK-03 | O cliente não descarta repetições e processa o mesmo aviso duas vezes | Média | Médio | Destaque no portal do desenvolvedor | Apoiar o cliente com o histórico de entregas |
-| PRD-RISK-04 | Um usuário configura ou lê webhooks de outro cliente, porque o sistema não liga usuário a cliente | Alta | Alto | Decidir a regra de acesso antes de abrir a API aos clientes | Restringir o cadastro a ADMIN até a definição |
+| PRD-RISK-04 | Dados de pedidos de um cliente chegam a outro, porque o sistema não liga usuário a cliente | Alta | Alto | Decidir a regra de acesso (RFC-QE-06) antes de abrir a API aos clientes | Manter o cadastro de webhooks com a equipe interna até a definição |
 | PRD-RISK-05 | Rajada de mudanças sobrecarrega o sistema do cliente | Média | Médio | Observar o volume por cliente | Priorizar o limite de ritmo de envio |
 | PRD-RISK-06 | O webhook falha por horas e o cliente não percebe, porque não há aviso por e-mail | Média | Médio | Histórico de entregas disponível por API | ADMIN reenvia os avisos com falha definitiva |
 
