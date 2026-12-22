@@ -184,7 +184,7 @@ A reunião pediu a rota de remoção, mas não disse o que acontece com os event
 | Depois dessa leitura ou durante o `POST` | O cliente ainda pode receber o aviso. O worker não consegue gravar o resultado e não cria histórico, DLQ nem nova tentativa. |
 | Com o evento já na DLQ | O item some, e o replay responde `404`. |
 
-**Gravação do resultado.** A transação do worker grava primeiro a linha que aponta para o webhook, em `webhook_deliveries` ou na DLQ, e só depois o novo estado da outbox. Sem o webhook, a chave estrangeira recusa a gravação (erro `P2003` do Prisma). Esse erro é esperado: a transação é desfeita, o resultado da chamada fica só no log e o ciclo continua. O mesmo vale para linhas presas.
+**Gravação do resultado.** A transação do worker grava primeiro a linha que aponta para o webhook, em `webhook_deliveries` ou na DLQ, e só depois o novo estado da outbox. Sem o webhook, a chave estrangeira recusa a gravação (erro `P2003` do Prisma). Esse erro é esperado: a transação é desfeita, o resultado da chamada fica só no log e o ciclo continua.
 
 **O que se perde.** O histórico de entregas e os dados da DLQ, inclusive `replayedById`. O registro de quem fez um replay continua no log (FDD-LOG-05), e a remoção gera o próprio log, com o total de eventos pendentes descartados (FDD-LOG-06).
 
@@ -529,7 +529,7 @@ Secret, assinatura e corpo do evento não vão para o log.
 | FDD-MET-03 | Pendentes | Contagem de `PENDING` | Acompanhar acúmulo |
 | FDD-MET-04 | Taxa de falha por webhook | Entregas com falha sobre o total | Achar cliente com problema |
 | FDD-MET-05 | Itens na DLQ sem replay | Contagem com `replayedAt` vazio | Acionar o reprocessamento |
-| FDD-MET-06 | Tempo até o início do primeiro envio | `createdAt` da primeira entrega, com ou sem sucesso, menos `durationMs` e menos `createdAt` do evento. Valor aproximado, por webhook | Acompanhar a meta de 10 segundos em produção. Corresponde à espera na fila |
+| FDD-MET-06 | Tempo até o início do primeiro envio | `createdAt` da primeira entrega, com ou sem sucesso, menos `durationMs` e menos `createdAt` do evento. Valor aproximado, por webhook, sem contar chamadas interrompidas | Acompanhar a meta de 10 segundos em produção. Corresponde à espera na fila |
 
 **O que cada medida prova.** A meta é de chegada, e a plataforma não enxerga esse instante em produção. Quando a primeira chamada dá certo, a chegada fica entre a FDD-MET-06 e a FDD-MET-01. A verificação exata é feita em teste, com um destino controlado (FDD-CA-04). Exemplo: mudança em 0 s, `POST` em 2 s, chegada em 2,1 s e resposta em 11 s. A meta foi cumprida, embora a confirmação tenha levado 11 segundos. A chamada durou 9 segundos, dentro do timeout, que é um limite à parte.
 
