@@ -154,7 +154,7 @@ A linha da DLQ permanece como evidência. Se o evento falhar de novo, uma linha 
 
 ### FDD-FLUXO-05: Rotação de secret
 
-1. Gera uma secret nova e a devolve na resposta, uma única vez. O formato é o mesmo do cadastro: 32 bytes aleatórios em hexadecimal **(proposta)**.
+1. Gera uma secret nova e a devolve na resposta. A exibição única e o formato, 32 bytes aleatórios em hexadecimal, valem também para o cadastro e são **(proposta)**.
 2. Move a anterior para `previousSecret`, com validade de 24 horas.
 3. Durante a carência, o worker envia as duas assinaturas **(proposta)**.
 4. Uma nova rotação dentro da carência descarta a secret mais antiga na hora **(proposta)**.

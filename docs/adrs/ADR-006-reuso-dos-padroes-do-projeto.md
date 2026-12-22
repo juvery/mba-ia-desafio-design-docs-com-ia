@@ -63,7 +63,7 @@ A leitura do código mostrou ajustes que a reunião não previu:
 - **Códigos fixos:** `NotFoundError` e `ValidationError` têm código próprio e não aceitam outro, então `WEBHOOK_NOT_FOUND` pede uma classe nova. Já `BadRequestError`, `ConflictError` e `UnprocessableEntityError` recebem o código no construtor e podem servir de base.
 - **URL sem https:** a Sofia pediu a validação no schema Zod ([09:23] Sofia), e o Bruno citou o código `WEBHOOK_INVALID_URL` ([09:28] Bruno). Hoje, todo erro de schema sai como `VALIDATION_ERROR`, em `src/middlewares/validate.middleware.ts`. Conciliar os dois é assunto do FDD.
 - **Role ADMIN:** `POST /auth/register` é público e aceita `role: ADMIN`. A regra do replay só protege de fato depois que esse cadastro for restringido, o que está fora do escopo desta feature.
-- **Dono do webhook:** o usuário autenticado não tem vínculo com um customer no banco. Como o CRUD aceita qualquer role ([09:37] Sofia), qualquer usuário consegue alterar o webhook de qualquer customer.
+- **Dono do webhook:** segundo o Marcos, há usuários que representam o cliente ([09:32] Marcos), mas o banco não tem vínculo entre usuário e customer. Como o CRUD aceita qualquer role ([09:37] Sofia), qualquer usuário consegue alterar o webhook de qualquer customer.
 
 ## Referências
 

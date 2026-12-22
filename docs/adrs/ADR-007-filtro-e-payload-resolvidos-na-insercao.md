@@ -45,7 +45,7 @@ Resolver as duas coisas **no momento da inserção na outbox**.
 **Negativas**
 
 - A transação do `changeStatus` ganha uma consulta aos webhooks do customer.
-- Um webhook criado ou alterado depois da mudança de status não recebe os eventos anteriores.
+- Um webhook criado depois da mudança de status, ou que só depois passe a aceitar aquele status, não recebe os eventos anteriores.
 - Uma mudança no formato do payload não alcança os eventos que já estão na fila.
 
 **Trade-off assumido:** aceitamos linhas maiores e mais trabalho na transação em troca de avisos fiéis ao momento do evento.

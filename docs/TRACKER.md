@@ -135,7 +135,7 @@ Liga cada item dos documentos à sua origem na [transcrição](../TRANSCRICAO.md
 | FDD-EXC-06 | `docs/FDD.md` | Proposta | Fora de escopo: correção do cadastro público de usuários | CODIGO | `src/modules/auth/auth.routes.ts` |
 | FDD-DADOS-01 | `docs/FDD.md` | Modelo de dados | Configuração com url, secret, customer_id e estado ativo | TRANSCRICAO | [09:21] Bruno |
 | FDD-DADOS-02 | `docs/FDD.md` | Modelo de dados | Outbox com índices por status e created_at | TRANSCRICAO | [09:08] Diego |
-| FDD-DADOS-03 | `docs/FDD.md` | Modelo de dados | Histórico com payload, resposta e tempo; nome da tabela é proposta | TRANSCRICAO | [09:34] Marcos |
+| FDD-DADOS-03 | `docs/FDD.md` | Modelo de dados | Histórico com resultado, resposta e tempo; o payload vem da outbox, e o nome da tabela é proposta | TRANSCRICAO | [09:34] Marcos |
 | FDD-DADOS-04 | `docs/FDD.md` | Modelo de dados | DLQ com payload, motivo e horário | TRANSCRICAO | [09:18] Diego |
 | FDD-FLUXO-01 | `docs/FDD.md` | Fluxo | Publicação com o tx da transação atual | TRANSCRICAO | [09:41] Bruno |
 | FDD-FLUXO-02 | `docs/FDD.md` | Fluxo | Polling, processamento e marcação | TRANSCRICAO | [09:09] Diego |
