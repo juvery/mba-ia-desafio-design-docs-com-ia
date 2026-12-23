@@ -150,7 +150,12 @@ Com a entrega já publicada, pedi a outro agente um parecer independente. Ele ap
 - **Evento sem destino.** "Todo evento termina entregue ou na DLQ" ignorava a remoção do webhook. O novo FDD-FLUXO-06 cobre o caso.
 - **Ajustes menores.** Contagem das tentativas, fonte do limite de 64KB, alcance das permissões e um erro neste README sobre as classes com código fixo.
 
-Nem toda sugestão entrou como veio. Recusar a segunda troca tem um custo que o parecer não citava, e ele foi para as questões em aberto do RFC. O parecer também tratava as duas contagens de tentativas como equivalentes, mas duas falas do Diego favorecem uma delas, e o ADR-003 agora mostra isso.
+Nem toda sugestão entrou como veio. Recusar a segunda troca tem um custo que o parecer não citava, e ele está registrado no FDD e no ADR-004. O parecer também tratava as duas contagens de tentativas como equivalentes, mas duas falas do Diego favorecem uma delas, e o ADR-003 agora mostra isso.
+
+Duas leituras posteriores trouxeram ajustes menores:
+
+- **Na primeira**, a troca de secret passou a gerar a nova só depois de reservada a troca, e a métrica de início do envio passou a ser descrita como estimativa.
+- **Na segunda**, apareceu um alerta que nunca dispararia: o aviso de worker parado dependia de uma métrica publicada pelo próprio worker. Agora o sinal é a falta do log periódico do worker. O FDD também ganhou um cuidado com o arquivamento da outbox, e o RFC foi encurtado para caber em quatro páginas A4, com fonte 10.
 
 ### O que a leitura crítica encontrou além da reunião
 

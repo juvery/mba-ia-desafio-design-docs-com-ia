@@ -67,7 +67,7 @@ Cuidados na modelagem **(proposta)**:
 - **`orderId` sem chave estrangeira.** O `OrderService.delete` apaga pedidos cancelados. Uma chave restritiva faria essa rota falhar, e o payload já é autossuficiente.
 - **Uma linha de outbox por webhook de destino.** Retry, histórico e DLQ são por destino.
 - **`webhookId` com chave estrangeira e `onDelete: Cascade`** na outbox, no histórico e na DLQ. Remover o webhook ou o customer leva junto as linhas dele (FDD-FLUXO-06 e RFC-QE-08).
-- **`eventId` sem chave estrangeira** no histórico e na DLQ, para que o arquivamento futuro da outbox não os afete.
+- **`eventId` sem chave estrangeira** no histórico e na DLQ, para que o arquivamento futuro da outbox não apague essas linhas. O `payload` do histórico, porém, é lido da outbox (FDD-CONTRATO-06): quem arquivar precisa mantê-lo acessível.
 - **Tamanho explícito nas colunas de texto.** Sem isso, o Prisma cria `VARCHAR(191)` no MySQL. O `payload` da DLQ também é `MediumText`, o `responseBody` é `Text`, a `url` é `VarChar(2048)` e os códigos de erro são `VarChar(64)`. O tamanho das colunas de secret depende da RFC-QE-02.
 
 **Estados da linha na outbox**
@@ -521,12 +521,12 @@ O projeto não tem biblioteca de métricas nem de tracing, e a reunião decidiu 
 
 Secret, assinatura e corpo do evento não vão para o log.
 
-**Métricas.** Calculadas a partir das tabelas e publicadas pelo worker em um log periódico, `webhook_worker_metrics`.
+**Métricas.** Calculadas a partir das tabelas e publicadas pelo worker no log `webhook_worker_metrics`, a cada 60 segundos, por um temporizador que não depende do fim do ciclo de envio **(proposta)**.
 
 | ID | Métrica | Cálculo | Para que serve |
 |---|---|---|---|
 | FDD-MET-01 | Tempo até a primeira confirmação | `createdAt` da primeira entrega com sucesso, menos `createdAt` do evento | Acompanhar o ciclo completo. Inclui a resposta do cliente e as novas tentativas, então não verifica sozinha a meta de 10 segundos |
-| FDD-MET-02 | Atraso da fila | Momento atual menos o menor `nextAttemptAt` entre os `PENDING` vencidos. Assim, retry e replay não disparam alerta falso. | Detectar worker parado ou cliente lento |
+| FDD-MET-02 | Atraso da fila | Momento atual menos o menor `nextAttemptAt` entre os `PENDING` vencidos. Assim, retry e replay não disparam alerta falso. | Detectar cliente lento ou envio travado, com eventos à espera. Não detecta worker parado, porque é o próprio worker que publica a métrica |
 | FDD-MET-03 | Pendentes | Contagem de `PENDING` | Acompanhar acúmulo |
 | FDD-MET-04 | Taxa de falha por webhook | Entregas com falha sobre o total | Achar cliente com problema |
 | FDD-MET-05 | Itens na DLQ sem replay | Contagem com `replayedAt` vazio | Acionar o reprocessamento |
@@ -545,7 +545,13 @@ Exemplo:
 
 A chegada em 2,1 s cumpre a meta. A chamada durou 9,0 s, dentro do timeout, que é um limite à parte. A FDD-MET-01 marca 11,3 s, e a FDD-MET-06 marca 2,3 s (11,3 menos 9,0), 0,2 s depois da chegada real.
 
-Alerta mínimo **(proposta)**: atraso da fila acima de 10 segundos ou item novo na DLQ.
+Alertas mínimos **(proposta)**, avaliados fora do worker, por quem coleta os logs:
+
+- **Atraso da fila acima de 10 segundos:** cliente lento ou envio travado, com o processo ainda ativo.
+- **Item novo na DLQ.**
+- **Nenhum `webhook_worker_metrics` há mais de 3 minutos:** worker parado ou sem acesso ao banco. Vale também com a fila vazia.
+
+O repositório não traz coleta de logs nem ferramenta de alerta. Sem elas, nenhum desses avisos chega a alguém. Definir quem coleta e quem é avisado é condição para publicar **(proposta)**.
 
 **Tracing.**
 
@@ -652,4 +658,4 @@ Probabilidade, impacto, mitigação e contingência são avaliação e proposta 
 | FDD-RISK-06 | Usuário altera ou lê webhook de outro customer | Alta | Alto | Resolver RFC-QE-06 antes de abrir a API a clientes | Restringir o módulo a ADMIN até lá, o que só protege depois de fechado o cadastro público (FDD-RISK-07) |
 | FDD-RISK-07 | Usuário criado como ADMIN pelo cadastro público faz replay | Média | Alto | Fechar o cadastro público antes de publicar | Bloquear `/admin` na borda |
 | FDD-RISK-08 | URL cadastrada aponta para endereço interno da infraestrutura | Média | Alto | Levar o ponto à revisão de segurança. Não seguir redirecionamentos | Remover o webhook, o que também descarta a fila dele |
-| FDD-RISK-09 | A tabela `webhook_outbox` cresce sem arquivamento | Média | Médio | Índices por status e data | Priorizar o arquivamento, previsto para depois desta entrega |
+| FDD-RISK-09 | A tabela `webhook_outbox` cresce sem arquivamento | Média | Médio | Índices por status e data | Priorizar o arquivamento, previsto para depois desta entrega, sem perder o `payload` do histórico (FDD-CONTRATO-06) |

@@ -18,7 +18,7 @@ A arquitetura foi fechada na reunião técnica. Esta revisão serve para confirm
 
 ## Contexto e problema
 
-Atlas Comercial, MaxDistribuição e Nova Cargo pediram para ser notificadas em tempo real. Hoje elas consultam `GET /orders` de tempos em tempos, o que deixa a integração lenta e cara. A Atlas sinalizou que pode ir para um concorrente se a entrega não sair até o fim do trimestre. Para os clientes, um aviso em menos de 10 segundos já é tempo real.
+Três clientes B2B pediram para ser notificados em tempo real, o que para eles é menos de 10 segundos. Hoje consultam `GET /orders` de tempos em tempos, e a integração fica lenta e cara. Um deles, a Atlas, pode ir para um concorrente se a entrega não sair até o fim do trimestre. O caso de negócio está no [PRD](PRD.md#problema-e-motivação).
 
 O OMS não tem hoje nenhum mecanismo de evento, fila ou notificação externa. A mudança de status acontece em uma transação que atualiza o pedido, grava o histórico e movimenta estoque. Qualquer solução precisa se ligar a esse ponto sem deixá-lo refém do sistema do cliente.
 
@@ -75,14 +75,14 @@ A reunião não tratou destes pontos. A coluna "Proposta" traz a sugestão do au
 
 | ID | Questão | Proposta | Quem decide |
 |---|---|---|---|
-| RFC-QE-01 | Durante a carência de 24 horas, com qual secret assinamos? E se o cliente pedir outra troca nesse período? | Enviar as duas assinaturas no mesmo header. Recusar a segunda troca, para a anterior valer as 24 horas prometidas. O custo: se a secret nova vazar na carência, o cliente precisa cadastrar outro webhook. A alternativa é aceitar trocas sobrepostas e guardar cada secret com o próprio prazo. | Sofia |
+| RFC-QE-01 | Durante a carência de 24 horas, com qual secret assinamos? E se o cliente pedir outra troca nesse período? | Enviar as duas assinaturas e recusar a segunda troca. Custo e alternativa estão no [ADR-004](adrs/ADR-004-hmac-sha256-com-secret-por-endpoint.md). | Sofia |
 | RFC-QE-02 | Como guardar a secret? Ela precisa ser recuperável, então hash não serve. | Sem proposta fechada. Bloqueia o cadastro de webhooks. | Sofia |
-| RFC-QE-03 | O horário do envio fica fora da assinatura e pode ser adulterado. Deve entrar nela? | Manter só o corpo, como decidido, e reavaliar na revisão de segurança. | Sofia |
-| RFC-QE-04 | "5 tentativas" inclui o envio original? Se sim, são 5 chamadas e 2h36 de espera. Se não, 6 chamadas e 14h36. | Não inclui: envio original mais cinco novas tentativas. É a leitura que usa os cinco intervalos e chega às "quase 15 horas" do Diego. | Larissa e Diego |
-| RFC-QE-05 | Um cliente lento segura o worker por até 10 segundos por evento e atrasa os demais. A meta de 10 segundos, então, só se sustenta sem fila acumulada. Começamos com envio sequencial? | Sequencial na primeira versão, com medição do atraso. Se passar do limite, envio em paralelo por destino. | Diego, e Marcos para a condição da meta |
-| RFC-QE-06 | O Marcos disse que há usuários que representam o cliente, mas o banco não tem esse vínculo. Qualquer usuário autenticado altera o webhook de qualquer cliente. Aceitamos na primeira versão? | Tratar junto com a RFC-QA-02, antes de abrir para clientes. | Larissa e Sofia |
+| RFC-QE-03 | O horário do envio fica fora da assinatura. Deve entrar nela? | Manter só o corpo, como decidido, e reavaliar na revisão de segurança. | Sofia |
+| RFC-QE-04 | "5 tentativas" inclui o envio original? Se sim, são 5 chamadas e 2h36 de espera. Se não, 6 chamadas e 14h36. | Não inclui: envio original mais cinco novas tentativas. As razões estão no [ADR-003](adrs/ADR-003-retry-com-backoff-e-dlq.md). | Larissa e Diego |
+| RFC-QE-05 | Um cliente lento segura o worker por até 10 segundos por evento, e a meta só se sustenta sem fila acumulada. Começamos com envio sequencial? | Sequencial na primeira versão, com medição do atraso. Se passar do limite, envio em paralelo por destino. | Diego, e Marcos para a condição da meta |
+| RFC-QE-06 | O banco não liga usuário a cliente, então qualquer usuário autenticado altera o webhook de qualquer cliente. Aceitamos na primeira versão? | Tratar junto com a RFC-QA-02, antes de abrir para clientes. | Larissa e Sofia |
 | RFC-QE-07 | O cadastro de usuários é público e aceita a role ADMIN, o que anula a proteção do replay. Quem corrige? | Correção à parte, como pré-requisito da publicação. | Larissa |
-| RFC-QE-08 | Remover um webhook apaga também os eventos pendentes, o histórico e a DLQ dele? | Sim, com o total descartado em log. Quem quiser preservar tudo desativa o webhook em vez de remover. | Larissa e Sofia |
+| RFC-QE-08 | Remover um webhook apaga também os eventos pendentes, o histórico e a DLQ dele? | Sim, com o total descartado em log. Para preservar tudo, basta desativar. | Larissa e Sofia |
 
 ## Impacto e riscos
 
